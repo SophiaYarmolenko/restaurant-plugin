@@ -1,0 +1,64 @@
+import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult } from './types';
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/v1/admin${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export const api = {
+  restaurants: {
+    get: (id: string) => request<Restaurant>(`/restaurants/${id}`),
+    create: (data: Partial<Restaurant> & { cognitoSub: string; latitude: number; longitude: number }) =>
+      request<Restaurant>('/restaurants', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: Record<string, unknown>) =>
+      request<Restaurant>(`/restaurants/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    getHours: (id: string) => request<WorkingHoursEntry[]>(`/restaurants/${id}/working-hours`),
+    setHours: (id: string, hours: WorkingHoursEntry[]) =>
+      request<WorkingHoursEntry[]>(`/restaurants/${id}/working-hours`, {
+        method: 'PUT', body: JSON.stringify({ hours }),
+      }),
+  },
+  categories: {
+    list: (rid: string) => request<Category[]>(`/restaurants/${rid}/categories`),
+    create: (rid: string, data: { name: string; sortOrder: number }) =>
+      request<Category>(`/restaurants/${rid}/categories`, { method: 'POST', body: JSON.stringify(data) }),
+    update: (rid: string, cid: string, data: { name: string; sortOrder: number }) =>
+      request<Category>(`/restaurants/${rid}/categories/${cid}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (rid: string, cid: string) =>
+      request<void>(`/restaurants/${rid}/categories/${cid}`, { method: 'DELETE' }),
+  },
+  dishes: {
+    list: (rid: string) => request<Dish[]>(`/restaurants/${rid}/dishes`),
+    create: (rid: string, data: Record<string, unknown>) =>
+      request<Dish>(`/restaurants/${rid}/dishes`, { method: 'POST', body: JSON.stringify(data) }),
+    update: (rid: string, did: string, data: Record<string, unknown>) =>
+      request<Dish>(`/restaurants/${rid}/dishes/${did}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (rid: string, did: string) =>
+      request<void>(`/restaurants/${rid}/dishes/${did}`, { method: 'DELETE' }),
+  },
+  discounts: {
+    list: (rid: string) => request<Discount[]>(`/restaurants/${rid}/discounts`),
+    create: (rid: string, data: Record<string, unknown>) =>
+      request<Discount>(`/restaurants/${rid}/discounts`, { method: 'POST', body: JSON.stringify(data) }),
+    update: (rid: string, did: string, data: Record<string, unknown>) =>
+      request<Discount>(`/restaurants/${rid}/discounts/${did}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (rid: string, did: string) =>
+      request<void>(`/restaurants/${rid}/discounts/${did}`, { method: 'DELETE' }),
+  },
+  loyalty: {
+    milestones: (rid: string) => request<Milestone[]>(`/restaurants/${rid}/loyalty/milestones`),
+    createMilestone: (rid: string, data: Record<string, unknown>) =>
+      request<Milestone>(`/restaurants/${rid}/loyalty/milestones`, { method: 'POST', body: JSON.stringify(data) }),
+    updateMilestone: (rid: string, mid: string, data: Record<string, unknown>) =>
+      request<Milestone>(`/restaurants/${rid}/loyalty/milestones/${mid}`, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteMilestone: (rid: string, mid: string) =>
+      request<void>(`/restaurants/${rid}/loyalty/milestones/${mid}`, { method: 'DELETE' }),
+    scan: (rid: string, qrPayload: string) =>
+      request<ScanResult>(`/restaurants/${rid}/visits/scan`, { method: 'POST', body: JSON.stringify({ qrPayload }) }),
+  },
+};
