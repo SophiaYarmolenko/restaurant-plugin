@@ -78,3 +78,16 @@ export interface ScanResult {
   milestoneReached: { description: string; rewardType: string; rewardValue: number | null } | null;
   message: string;
 }
+
+export interface OperatorStatus {
+  registered: boolean;
+  active: boolean;
+  restaurantId: string | null;
+}
+
+export interface OperatorRegistration {
+  ownerName: string;
+  restaurantName: string;
+  phone: string;
+  email: string;
+}

@@ -1,4 +1,4 @@
-import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult } from './types';
+import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult, OperatorStatus, OperatorRegistration } from './types';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`/api/v1/admin${path}`, {
@@ -9,6 +9,23 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (res.status === 204) return undefined as T;
   return res.json();
 }
+
+async function operatorRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/v1/operator${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export const operatorApi = {
+  getStatus: (email: string) =>
+    operatorRequest<OperatorStatus>(`/status?email=${encodeURIComponent(email)}`),
+  register: (data: OperatorRegistration) =>
+    operatorRequest<void>('/register', { method: 'POST', body: JSON.stringify(data) }),
+};
 
 export const api = {
   restaurants: {
