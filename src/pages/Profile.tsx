@@ -291,7 +291,8 @@ export default function Profile() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch(`/api/v1/admin/restaurants/${restaurantId}/cover-photo`, {
+      const API = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${API}/api/v1/admin/restaurants/${restaurantId}/cover-photo`, {
         method: 'POST', body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');

@@ -1,7 +1,9 @@
 import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult, OperatorStatus, OperatorRegistration } from './types';
 
+const API = import.meta.env.VITE_API_URL || '';
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/v1/admin${path}`, {
+  const res = await fetch(`${API}/api/v1/admin${path}`, {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
@@ -11,7 +13,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 async function operatorRequest<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/v1/operator${path}`, {
+  const res = await fetch(`${API}/api/v1/operator${path}`, {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
