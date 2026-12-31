@@ -53,6 +53,7 @@ export default function Setup() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState({ ownerName: '', restaurantName: '', phone: '' });
+  const [devId, setDevId] = useState('');
 
   const handleGoogleSignIn = () => {
     // Mock: show email input to simulate Google sign-in
@@ -159,6 +160,30 @@ export default function Setup() {
               </button>
               <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.35)', marginTop: 16 }}>
                 We'll check if your restaurant is already registered.
+              </div>
+
+              {/* Dev mode: connect with restaurant ID */}
+              <div style={{ marginTop: 40, paddingTop: 20, borderTop: '1px solid rgba(35,37,58,.08)' }}>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.3)', marginBottom: 8 }}>
+                  Already have a restaurant ID?
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    value={devId}
+                    onChange={e => setDevId(e.target.value)}
+                    placeholder="paste restaurant ID"
+                    style={{ ...inputStyle, flex: 1, height: 42, fontSize: 13 }}
+                    onKeyDown={e => e.key === 'Enter' && devId.trim() && setRestaurantId(devId.trim())}
+                  />
+                  <button
+                    onClick={() => devId.trim() && setRestaurantId(devId.trim())}
+                    style={{
+                      flex: 'none', height: 42, padding: '0 16px', borderRadius: 11,
+                      background: '#23253A', color: '#fff', fontSize: 13, fontWeight: 800,
+                      border: 'none', cursor: 'pointer',
+                    }}
+                  >Connect</button>
+                </div>
               </div>
             </>
           )}
