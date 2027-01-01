@@ -312,7 +312,6 @@ export default function Setup() {
 
           {step === 'thank-you-new' && (
             <div style={{ textAlign: 'center', paddingTop: 20 }}>
-              <CheckCircle />
               <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-.6px', marginTop: 20, lineHeight: 1.15 }}>
                 {t('setup.thankYou')}
               </div>
@@ -329,7 +328,6 @@ export default function Setup() {
 
           {step === 'thank-you-pending' && (
             <div style={{ textAlign: 'center', paddingTop: 20 }}>
-              <CheckCircle />
               <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-.6px', marginTop: 20, lineHeight: 1.15 }}>
                 {t('setup.thankYou')}
               </div>
