@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
-import { Discount, Dish } from '../types';
+import { AnalyticsDashboard, Discount, Dish } from '../types';
 
 const card: React.CSSProperties = {
   background: '#fff', borderRadius: 20, padding: '20px 20px 14px',
@@ -29,17 +29,6 @@ function windowLabel(d: Discount): string {
   return day;
 }
 
-function sparkPath(points: number[]): string {
-  const max = Math.max(...points);
-  const min = Math.min(...points);
-  const range = max - min || 1;
-  return points.map((p, j) => {
-    const x = (j / (points.length - 1)) * 760;
-    const y = 200 - ((p - min) / range) * (200 - 16) - 8;
-    return `${j === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-}
-
 function fmt(n: number): string {
   if (n >= 1000) {
     const s = String(n);
@@ -48,32 +37,26 @@ function fmt(n: number): string {
   return String(n);
 }
 
-const metricsData = [
-  { label: 'Profile views', value: '8\u00A0100', delta: '+12.4%', up: true, sub: 'Last 30 days', points: [30,35,32,38,36,42,40,45,43,48] },
-  { label: 'QR scans', value: '109', delta: '+31.0%', up: true, sub: 'Last 30 days', points: [5,8,6,10,9,14,12,16,15,18] },
-  { label: 'Menu opens', value: '4\u00A0540', delta: '\u22123.1%', up: false, sub: 'Last 30 days', points: [45,42,44,40,43,38,41,39,40,38] },
-];
-
 export default function Dashboard() {
   const { restaurantId } = useRestaurant();
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
+  const [analytics, setAnalytics] = useState<AnalyticsDashboard | null>(null);
 
   useEffect(() => {
     if (!restaurantId) return;
     api.discounts.list(restaurantId).then(setDiscounts);
     api.dishes.list(restaurantId).then(setDishes);
+    api.analytics.dashboard(restaurantId).then(setAnalytics);
   }, [restaurantId]);
 
-  const topDishes = dishes.slice(0, 5);
+  const topDishes = [...dishes].sort((a, b) => b.price - a.price).slice(0, 5);
 
-  // Generate consistent mock analytics per dish (seeded by dish name length)
-  const dishStats = topDishes.map(d => ({
-    ...d,
-    views: 50 + Math.floor((d.name.length * 17 + d.price * 3) % 120),
-    likes: 10 + Math.floor((d.name.length * 7 + d.price * 2) % 40),
-  })).sort((a, b) => b.views - a.views);
-  const maxViews = dishStats[0]?.views || 1;
+  const metricsData = [
+    { label: 'Profile views', value: analytics ? fmt(analytics.totalProfileViews) : '\u2014', sub: 'Last 30 days' },
+    { label: 'QR scans', value: analytics ? fmt(analytics.totalQrScans) : '\u2014', sub: 'Last 30 days' },
+    { label: 'Menu opens', value: analytics ? fmt(analytics.totalMenuOpens) : '\u2014', sub: 'Last 30 days' },
+  ];
 
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
@@ -101,20 +84,8 @@ export default function Dashboard() {
             <div style={{ fontSize: '12.5px', fontWeight: 800, letterSpacing: '.3px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)' }}>{m.label}</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 9 }}>
               <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-1px', lineHeight: 1, whiteSpace: 'nowrap' }}>{m.value}</div>
-              {m.delta && (
-                <div style={{
-                  fontSize: '12.5px', fontWeight: 900, padding: '3px 8px', borderRadius: 99,
-                  color: m.up ? '#2E7D5B' : '#F4574D',
-                  background: m.up ? 'rgba(46,125,91,.13)' : 'rgba(244,87,77,.13)',
-                }}>{m.delta}</div>
-              )}
             </div>
             <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)', marginTop: 6 }}>{m.sub}</div>
-            {m.points && (
-              <svg viewBox="0 0 760 200" preserveAspectRatio="none" style={{ width: '100%', height: 38, marginTop: 10, display: 'block', overflow: 'visible' }}>
-                <path d={sparkPath(m.points)} fill="none" stroke="#F4574D" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.75" />
-              </svg>
-            )}
           </div>
         ))}
         {/* Active discounts metric */}
@@ -153,7 +124,6 @@ export default function Dashboard() {
               const statusBg = isActive ? 'rgba(46,125,91,.14)' : 'rgba(35,37,58,.06)';
               const statusLabel = isActive ? 'Active' : 'Inactive';
               const window = windowLabel(d);
-              const scans = fmt(50 + Math.floor((d.name.length * 13 + (d.value || 0) * 7) % 250));
 
               return (
                 <div key={d.id} style={{
@@ -172,31 +142,25 @@ export default function Dashboard() {
                   </div>
                   <div style={{ fontSize: '15.5px', fontWeight: 900, marginTop: 13, lineHeight: 1.2 }}>{d.name}</div>
                   <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 4 }}>{window}</div>
-                  <div style={{
-                    display: 'flex', alignItems: 'center', gap: 7, fontSize: '12.5px', fontWeight: 800,
-                    color: 'rgba(35,37,58,.45)', marginTop: 12, paddingTop: 12,
-                    borderTop: '1px solid rgba(35,37,58,.07)',
-                  }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                      <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                      <line x1="14" y1="14" x2="14" y2="17" />
-                    </svg>
-                    {scans} scans
-                  </div>
                 </div>
               );
             })}
           </div>
 
-          {/* Most viewed dishes */}
-          {dishStats.length > 0 && (
+          {/* Top dishes by price */}
+          {topDishes.length > 0 && (
             <>
               <div style={{ height: 1, background: 'rgba(35,37,58,.12)', marginTop: 24 }} />
-              <div style={{ fontSize: 18, fontWeight: 900, marginTop: 24 }}>Most viewed dishes</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 24 }}>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>Top dishes</div>
+                <Link to="/menu" style={{
+                  display: 'flex', alignItems: 'center', height: 36, padding: '0 15px', borderRadius: 11,
+                  background: '#fff', border: '1.5px solid rgba(35,37,58,.12)', fontSize: '13.5px',
+                  fontWeight: 800, color: '#F4574D', textDecoration: 'none', transition: 'border-color .15s',
+                }}>View menu</Link>
+              </div>
               <div style={{ background: '#fff', borderRadius: 20, padding: '6px 20px', marginTop: 13, boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)' }}>
-                {dishStats.map((d, i) => (
+                {topDishes.map(d => (
                   <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '13px 0' }}>
                     <div style={{ flex: 'none', width: 40, height: 40, borderRadius: 11, overflow: 'hidden', background: '#F3E9DC' }}>
                       {d.photoUrl ? (
@@ -207,26 +171,9 @@ export default function Dashboard() {
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: '14.5px', fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.name}</div>
-                      <div style={{ height: 5, borderRadius: 99, background: 'rgba(35,37,58,.07)', marginTop: 6, overflow: 'hidden' }}>
-                        <div style={{
-                          height: '100%', borderRadius: 99,
-                          width: `${Math.round((d.views / maxViews) * 100)}%`,
-                          background: i === 0 ? '#F4574D' : `rgba(244,87,77,${Math.max(0.16, 0.55 - i * 0.045).toFixed(2)})`,
-                        }} />
-                      </div>
                     </div>
-                    <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, fontSize: '13.5px', fontWeight: 900, color: 'rgba(35,37,58,.55)', width: 70 }}>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" />
-                        <circle cx="12" cy="12" r="2.6" />
-                      </svg>
-                      {d.views}
-                    </div>
-                    <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, fontSize: '13.5px', fontWeight: 900, color: '#F4574D', width: 64 }}>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-                        <path d="M12 20s-7.5-4.9-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 11c-1.8 4.1-9.3 9-9.3 9z" />
-                      </svg>
-                      {d.likes}
+                    <div style={{ flex: 'none', fontSize: '14px', fontWeight: 900, color: 'rgba(35,37,58,.65)' }}>
+                      {d.price.toFixed(2)}
                     </div>
                   </div>
                 ))}
