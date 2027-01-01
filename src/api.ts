@@ -29,6 +29,23 @@ async function operatorRequest<T>(path: string, options?: RequestInit): Promise<
   return res.json();
 }
 
+async function platformRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API}/api/v1/platform-admin${path}`, {
+    headers: getAuthHeaders(),
+    ...options,
+  });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export const platformAdminApi = {
+  listRestaurants: () => platformRequest<{ content: Restaurant[] }>('/restaurants'),
+  getRestaurant: (id: string) => platformRequest<Restaurant>(`/restaurants/${id}`),
+  activate: (id: string) => platformRequest<Restaurant>(`/restaurants/${id}/activate`, { method: 'POST' }),
+  deactivate: (id: string) => platformRequest<Restaurant>(`/restaurants/${id}/deactivate`, { method: 'POST' }),
+};
+
 export const operatorApi = {
   getStatus: (email: string) =>
     operatorRequest<OperatorStatus>(`/status?email=${encodeURIComponent(email)}`),

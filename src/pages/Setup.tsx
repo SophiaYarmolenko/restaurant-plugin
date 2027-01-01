@@ -3,8 +3,9 @@ import { useRestaurant } from '../context/RestaurantContext';
 import { operatorApi } from '../api';
 import { getGoogleSignInUrl, exchangeCodeForTokens, isCallbackUrl, getCallbackCode } from '../auth';
 import { useTranslation, Lang } from '../i18n';
+import PlatformAdmin from './PlatformAdmin';
 
-type Step = 'sign-in' | 'email-input' | 'loading' | 'register' | 'thank-you-new' | 'thank-you-pending';
+type Step = 'sign-in' | 'email-input' | 'loading' | 'register' | 'thank-you-new' | 'thank-you-pending' | 'platform-admin';
 
 const inputStyle: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box', height: 48, padding: '0 14px',
@@ -68,10 +69,22 @@ export default function Setup() {
       if (code) {
         setStep('loading');
         exchangeCodeForTokens(code)
-          .then(async ({ email: userEmail }) => {
+          .then(async ({ email: userEmail, idToken }) => {
             setEmail(userEmail);
 
             window.history.replaceState({}, '', '/');
+
+            // Check if the user is a platform admin
+            try {
+              const payload = JSON.parse(atob(idToken.split('.')[1]));
+              const groups: string[] = payload['cognito:groups'] || [];
+              if (groups.includes('PLATFORM_ADMIN')) {
+                setStep('platform-admin');
+                return;
+              }
+            } catch {
+              // If JWT parsing fails, continue with normal flow
+            }
 
             try {
               const status = await operatorApi.getStatus(userEmail);
@@ -146,6 +159,10 @@ export default function Setup() {
     setForm({ ownerName: '', restaurantName: '', phone: '' });
     setError('');
   };
+
+  if (step === 'platform-admin') {
+    return <PlatformAdmin onBack={startOver} />;
+  }
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#FAF1E8' }}>
