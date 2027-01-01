@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { operatorApi } from '../api';
+import { getGoogleSignInUrl, exchangeCodeForTokens, isCallbackUrl, getCallbackCode } from '../auth';
 
 type Step = 'sign-in' | 'email-input' | 'loading' | 'register' | 'thank-you-new' | 'thank-you-pending';
 
@@ -55,8 +56,45 @@ export default function Setup() {
   const [form, setForm] = useState({ ownerName: '', restaurantName: '', phone: '' });
   const [devId, setDevId] = useState('');
 
+  // Handle OAuth callback on mount
+  useEffect(() => {
+    if (isCallbackUrl()) {
+      const code = getCallbackCode();
+      if (code) {
+        setStep('loading');
+        exchangeCodeForTokens(code)
+          .then(async ({ email: userEmail }) => {
+            setEmail(userEmail);
+            // Clean up URL
+            window.history.replaceState({}, '', '/');
+            // Check operator status
+            try {
+              const status = await operatorApi.getStatus(userEmail);
+              if (status.registered && status.active && status.restaurantId) {
+                setRestaurantId(status.restaurantId);
+              } else if (status.registered && !status.active) {
+                setStep('thank-you-pending');
+              } else {
+                setStep('register');
+              }
+            } catch {
+              setStep('register');
+            }
+          })
+          .catch(() => {
+            window.history.replaceState({}, '', '/');
+            setError('Sign-in failed. Please try again.');
+            setStep('sign-in');
+          });
+      }
+    }
+  }, []);
+
   const handleGoogleSignIn = () => {
-    // Mock: show email input to simulate Google sign-in
+    window.location.href = getGoogleSignInUrl();
+  };
+
+  const handleMockSignIn = () => {
     setStep('email-input');
     setError('');
   };
@@ -71,17 +109,13 @@ export default function Setup() {
     try {
       const status = await operatorApi.getStatus(email.trim());
       if (status.registered && status.active && status.restaurantId) {
-        // Active restaurant -- go straight to dashboard
         setRestaurantId(status.restaurantId);
       } else if (status.registered && !status.active) {
-        // Registered but not yet active
         setStep('thank-you-pending');
       } else {
-        // Not registered -- show registration form
         setStep('register');
       }
     } catch {
-      // If the endpoint returns 404 or any error, treat as not registered
       setStep('register');
     }
   };
