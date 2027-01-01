@@ -165,7 +165,6 @@ export default function Setup() {
           <div style={{ fontSize: 36, fontWeight: 900, color: '#fff', lineHeight: 1.06, letterSpacing: '-1px' }}>{t('setup.heroTitle')}</div>
           <div style={{ fontSize: '16.5px', fontWeight: 700, color: 'rgba(255,255,255,.88)', lineHeight: 1.4, marginTop: 14 }}>{t('setup.heroSubtitle')}</div>
         </div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,.72)' }}>{t('setup.partneredWith')}</div>
       </div>
 
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px', position: 'relative' }}>
