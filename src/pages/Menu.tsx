@@ -30,7 +30,7 @@ const deleteBtnStyle: React.CSSProperties = {
 const deleteIcon = <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9L17.5 7"/><path d="M10.5 10.5v6M13.5 10.5v6"/></svg>;
 const plusIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
 
-const EMPTY_DISH = { name: '', description: '', price: '', categoryId: '', tags: '', allergens: '', ingredients: '', calories: '', weight: '', weightUnit: 'g' };
+const EMPTY_DISH = { name: '', description: '', fullDescription: '', price: '', categoryId: '', tags: '', allergens: '', ingredients: '', calories: '', weight: '', weightUnit: 'g' };
 const TAGS = ['Vegan', 'Vegetarian', 'Spicy', 'Bestseller', 'Gluten-free'];
 
 export default function Menu() {
@@ -41,6 +41,8 @@ export default function Menu() {
   const [dishForm, setDishForm] = useState<typeof EMPTY_DISH | null>(null);
   const [dishId, setDishId] = useState<string | null>(null);
   const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const [hoveredDishId, setHoveredDishId] = useState<string | null>(null);
+  const [catDropdownOpen, setCatDropdownOpen] = useState(false);
 
   const load = async () => {
     if (!restaurantId) return;
@@ -59,9 +61,10 @@ export default function Menu() {
     await api.categories.delete(restaurantId, id); load();
   };
   const openDish = (catId: string, dish?: Dish) => {
+    setCatDropdownOpen(false);
     if (dish) {
       setDishId(dish.id);
-      setDishForm({ name: dish.name, description: dish.description || '', price: String(dish.price), categoryId: dish.categoryId, tags: (dish.tags || []).join(', '), allergens: (dish.allergens || []).join(', '), ingredients: dish.ingredients || '', calories: dish.calories ? String(dish.calories) : '', weight: dish.weight ? String(dish.weight) : '', weightUnit: dish.weightUnit || 'g' });
+      setDishForm({ name: dish.name, description: dish.description || '', fullDescription: dish.ingredients || '', price: String(dish.price), categoryId: dish.categoryId, tags: (dish.tags || []).join(', '), allergens: (dish.allergens || []).join(', '), ingredients: dish.ingredients || '', calories: dish.calories ? String(dish.calories) : '', weight: dish.weight ? String(dish.weight) : '', weightUnit: dish.weightUnit || 'g' });
     } else {
       setDishId(null);
       setDishForm({ ...EMPTY_DISH, categoryId: catId });
@@ -73,7 +76,7 @@ export default function Menu() {
       categoryId: dishForm.categoryId, name: dishForm.name, description: dishForm.description || null,
       price: parseFloat(dishForm.price), tags: dishForm.tags ? dishForm.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
       allergens: dishForm.allergens ? dishForm.allergens.split(',').map(t => t.trim()).filter(Boolean) : [],
-      ingredients: dishForm.ingredients || null, calories: dishForm.calories ? parseInt(dishForm.calories) : null,
+      ingredients: dishForm.fullDescription || null, calories: dishForm.calories ? parseInt(dishForm.calories) : null,
       weight: dishForm.weight ? parseInt(dishForm.weight) : null, weightUnit: dishForm.weightUnit || null, active: true,
     };
     if (dishId) await api.dishes.update(restaurantId, dishId, data);
@@ -137,14 +140,22 @@ export default function Menu() {
                 </div>
               )}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(272px,1fr))', gap: 16, marginTop: catDishes.length > 0 ? 16 : 0 }}>
-                {catDishes.map(d => (
-                  <div key={d.id} onClick={() => openDish(cat.id, d)} style={{
-                    display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 18,
+                {catDishes.map(d => {
+                  const isHovered = hoveredDishId === d.id;
+                  const allergenCount = d.allergens?.length || 0;
+                  return (
+                  <div key={d.id} onClick={() => openDish(cat.id, d)}
+                    onMouseEnter={() => setHoveredDishId(d.id)}
+                    onMouseLeave={() => setHoveredDishId(null)}
+                    style={{
+                    display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' as const,
+                    background: '#fff', borderRadius: 18,
                     overflow: 'hidden', border: '1px solid rgba(35,37,58,.1)', cursor: 'pointer',
                     transition: 'transform .15s, box-shadow .15s',
+                    ...(isHovered ? { transform: 'translateY(-3px)', boxShadow: '0 10px 26px rgba(35,37,58,.11)' } : {}),
                   }}>
                     <div style={{ position: 'relative', height: 150, background: '#F3E9DC' }}>
-                      {d.photoUrl && <img src={d.photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                      {d.photoUrl && <img src={d.photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                       <div onClick={e => { e.stopPropagation(); deleteDish(d.id); }} style={{
                         position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 9,
                         background: 'rgba(255,255,255,.94)', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -154,18 +165,29 @@ export default function Menu() {
                       </div>
                     </div>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '14px 16px 16px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
                         <div style={{ fontSize: 16, fontWeight: 900, lineHeight: 1.2 }}>{d.name}</div>
                         <div style={{ flexShrink: 0, fontSize: 16, fontWeight: 900 }}>{d.price} PLN</div>
                       </div>
-                      {d.description && <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(35,37,58,.5)', marginTop: 5, lineHeight: 1.35 }}>{d.description}</div>}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 11 }}>
+                      {d.description && <div style={{ fontSize: 13, fontWeight: 600, color: 'rgba(35,37,58,.5)', marginTop: 5, lineHeight: 1.35, textWrap: 'pretty' as const }}>{d.description}</div>}
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 11, marginBottom: 11 }}>
                         {d.weight && <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'rgba(35,37,58,.45)', background: 'rgba(35,37,58,.06)', padding: '3px 8px', borderRadius: 99 }}>{d.weight}{d.weightUnit}</span>}
                         {d.tags?.map(t => <span key={t} style={{ fontSize: '11.5px', fontWeight: 900, color: '#F4574D', background: 'rgba(244,87,77,.1)', padding: '3px 8px', borderRadius: 99 }}>{t}</span>)}
                       </div>
+                      {/* Card footer */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 'auto', paddingTop: 11, borderTop: '1px solid rgba(35,37,58,.07)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                          {allergenCount > 0 && (<>
+                            <svg style={{ flexShrink: 0 }} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(35,37,58,.4)" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><line x1="12" y1="7.8" x2="12" y2="7.81"/></svg>
+                            <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textTransform: 'capitalize' as const }}>{allergenCount} allergen{allergenCount !== 1 ? 's' : ''}</span>
+                          </>)}
+                        </div>
+                        <div style={{ flexShrink: 0 }} />
+                      </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           );
@@ -200,11 +222,67 @@ export default function Menu() {
                 </div>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 13 }}>
                   <div><div style={labelStyle}>Name</div><input value={f.name} onChange={e => setF('name', e.target.value)} placeholder="e.g. Syrniki with berry sauce" style={{ ...inputStyle, height: 44 }} /></div>
-                  <div><div style={labelStyle}>Description</div><textarea value={f.description} onChange={e => setF('description', e.target.value)} rows={2} placeholder="One line that makes it sound delicious" style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'none' as const, lineHeight: 1.45, fontWeight: 700 }} /></div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
+                      <div style={{ ...labelStyle, marginBottom: 0 }}>Short description</div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>shown in the menu list</div>
+                    </div>
+                    <textarea value={f.description} onChange={e => setF('description', e.target.value)} rows={2} placeholder="Briefly describe the dish" style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'none' as const, lineHeight: 1.45, fontWeight: 700 }} />
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
+                      <div style={{ ...labelStyle, marginBottom: 0 }}>Full description</div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>shown on the dish page</div>
+                    </div>
+                    <textarea value={f.fullDescription} onChange={e => setF('fullDescription', e.target.value)} rows={4} placeholder="Detailed description with ingredients, preparation..." style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'vertical' as const, lineHeight: 1.45, fontWeight: 700 }} />
+                  </div>
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 13, marginTop: 16 }}>
-                <div><div style={labelStyle}>Price</div><input value={f.price} onChange={e => setF('price', e.target.value)} style={{ ...inputStyle, height: 44, fontWeight: 900 }} /></div>
+                <div>
+                  <div style={labelStyle}>Price</div>
+                  <div style={{ display: 'flex', gap: 7 }}>
+                    <input value={f.price} onChange={e => setF('price', e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: 0, height: 44, fontWeight: 900 }} />
+                    <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 64, height: 44, padding: '0 14px', border: '1.5px solid rgba(35,37,58,.1)', borderRadius: 12, background: 'rgba(35,37,58,.05)', fontSize: 15, fontWeight: 900, color: 'rgba(35,37,58,.5)' }}>PLN</div>
+                  </div>
+                </div>
+                <div>
+                  <div style={labelStyle}>Category</div>
+                  <div style={{ position: 'relative', minWidth: 0 }}>
+                    <div onClick={() => setCatDropdownOpen(!catDropdownOpen)} style={{
+                      display: 'flex', alignItems: 'center', gap: 10, height: 44, padding: '0 12px 0 14px',
+                      border: catDropdownOpen ? '1.5px solid #F4574D' : '1.5px solid rgba(35,37,58,.13)',
+                      borderRadius: 12, background: '#fff', cursor: 'pointer',
+                      boxShadow: catDropdownOpen ? '0 0 0 3px rgba(244,87,77,.14)' : 'none',
+                      transition: 'border-color .15s, box-shadow .15s',
+                    }}>
+                      <div style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800, color: f.categoryId ? '#23253A' : 'rgba(35,37,58,.42)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {categories.find(c => c.id === f.categoryId)?.name || 'Select category'}
+                      </div>
+                      <div style={{ flexShrink: 0, width: 24, height: 24, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(35,37,58,.5)', transform: catDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform .18s ease' }}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>
+                      </div>
+                    </div>
+                    {catDropdownOpen && (
+                      <div style={{ position: 'absolute', top: 50, left: 0, right: 0, zIndex: 30, background: '#fff', borderRadius: 16, border: '1px solid rgba(35,37,58,.08)', boxShadow: '0 16px 40px rgba(21,22,34,.18)', padding: 6, maxHeight: 266, overflowY: 'auto', animation: 'enjIn .14s ease both' }}>
+                        {categories.map(c => {
+                          const isSelected = c.id === f.categoryId;
+                          return (
+                            <div key={c.id} onClick={(e) => { e.stopPropagation(); setF('categoryId', c.id); setCatDropdownOpen(false); }} style={{
+                              display: 'flex', alignItems: 'center', gap: 10, height: 40, padding: '0 11px',
+                              borderRadius: 10, background: isSelected ? 'rgba(244,87,77,.08)' : 'transparent',
+                              fontSize: '14.5px', fontWeight: 800, color: isSelected ? '#F4574D' : '#23253A', cursor: 'pointer',
+                              transition: 'background .12s',
+                            }}>
+                              <div style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
+                              {isSelected && <svg style={{ flexShrink: 0 }} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F4574D" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="5 12.5 10 17.5 19 7"/></svg>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
                 <div><div style={labelStyle}>Calories</div><input value={f.calories} onChange={e => setF('calories', e.target.value)} style={{ ...inputStyle, height: 44 }} /></div>
                 <div>
                   <div style={labelStyle}>Weight / volume</div>
@@ -246,10 +324,6 @@ export default function Menu() {
               <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid rgba(35,37,58,.08)' }}>
                 <div style={labelStyle}>Allergens</div>
                 <input value={f.allergens} onChange={e => setF('allergens', e.target.value)} placeholder="gluten, dairy, nuts, eggs, soy..." style={inputStyle} />
-              </div>
-              <div style={{ marginTop: 16 }}>
-                <div style={labelStyle}>Ingredients</div>
-                <textarea value={f.ingredients} onChange={e => setF('ingredients', e.target.value)} rows={2} placeholder="Comma separated" style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'none' as const, lineHeight: 1.45, fontWeight: 700 }} />
               </div>
             </div>
             {/* Footer */}

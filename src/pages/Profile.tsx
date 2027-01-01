@@ -7,9 +7,12 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 
 const CONTACT_TYPES = ['Phone', 'Email'];
 const SOCIAL_PLATFORMS = ['Instagram', 'Facebook', 'TikTok'];
+const RESTAURANT_TYPES = ['Pizzeria', 'Café', 'Sushi', 'Bar', 'Breakfast', 'Bistro', 'Fine Dining', 'Fast Food', 'Bakery', 'Other'];
 
 interface ContactRow { id: number; kind: string; value: string; }
 interface SocialRow { id: number; platform: string; url: string; }
+interface TypeRow { id: number; value: string; }
+interface HolidayRow { id: number; label: string; date: string; open: string; close: string; closed: boolean; }
 
 const inputStyle: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box' as const, height: 46, padding: '0 14px',
@@ -212,6 +215,13 @@ export default function Profile() {
     { id: 1, kind: 'Phone', value: '' },
   ]);
   const [socials, setSocials] = useState<SocialRow[]>([]);
+  const [typeRows, setTypeRows] = useState<TypeRow[]>([{ id: 1, value: '' }]);
+  const [nextTypeId, setNextTypeId] = useState(2);
+  const [website, setWebsite] = useState('');
+  const [holidays, setHolidays] = useState<HolidayRow[]>([]);
+  const [nextHolidayId, setNextHolidayId] = useState(1);
+  const [repositionOpen, setRepositionOpen] = useState(false);
+  const [zoom, setZoom] = useState(100);
   const [msg, setMsg] = useState('');
   const [uploading, setUploading] = useState(false);
   const [nextContactId, setNextContactId] = useState(2);
@@ -240,6 +250,14 @@ export default function Profile() {
       if (restaurant.phone) {
         setContacts([{ id: 1, kind: 'Phone', value: restaurant.phone }]);
       }
+      // Parse comma-separated type field into type rows
+      if (restaurant.type) {
+        const types = restaurant.type.split(',').map(s => s.trim()).filter(Boolean);
+        if (types.length > 0) {
+          setTypeRows(types.map((t, i) => ({ id: i + 1, value: t })));
+          setNextTypeId(types.length + 1);
+        }
+      }
     }
     if (restaurantId) {
       api.restaurants.getHours(restaurantId).then(h => {
@@ -256,10 +274,12 @@ export default function Profile() {
     const composedAddress = [form.street, form.building, form.city, form.postCode].filter(Boolean).join(', ');
     // Find the first phone contact for the phone field
     const phoneContact = contacts.find(c => c.kind === 'Phone');
+    // Compose type from typeRows
+    const composedType = typeRows.map(t => t.value).filter(Boolean).join(', ');
     try {
       await api.restaurants.update(restaurantId, {
         name: form.name,
-        type: form.type,
+        type: composedType || form.type,
         address: composedAddress,
         phone: phoneContact?.value || form.phone,
         loyaltyEnabled: form.loyaltyEnabled,
@@ -327,6 +347,32 @@ export default function Profile() {
     setHours(h => h.map((x, i) => i === idx ? { ...x, closed: !x.closed } : x));
   };
 
+  // Type rows
+  const addTypeRow = () => {
+    setTypeRows([...typeRows, { id: nextTypeId, value: '' }]);
+    setNextTypeId(nextTypeId + 1);
+  };
+  const removeTypeRow = (id: number) => setTypeRows(typeRows.filter(t => t.id !== id));
+  const updateTypeRow = (id: number, value: string) =>
+    setTypeRows(typeRows.map(t => t.id === id ? { ...t, value } : t));
+
+  // Holiday rows
+  const addHoliday = () => {
+    setHolidays([...holidays, { id: nextHolidayId, label: '', date: '', open: '09:00', close: '22:00', closed: false }]);
+    setNextHolidayId(nextHolidayId + 1);
+  };
+  const removeHoliday = (id: number) => setHolidays(holidays.filter(h => h.id !== id));
+  const updateHoliday = (id: number, field: keyof HolidayRow, val: string | boolean) =>
+    setHolidays(holidays.map(h => h.id === id ? { ...h, [field]: val } : h));
+  const toggleHolidayClosed = (id: number) =>
+    setHolidays(holidays.map(h => h.id === id ? { ...h, closed: !h.closed } : h));
+
+  // Reposition modal
+  const zoomScale = zoom / 100;
+  const openReposition = () => { setZoom(100); setRepositionOpen(true); };
+  const closeReposition = () => setRepositionOpen(false);
+  const resetZoom = () => setZoom(100);
+
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
@@ -363,7 +409,20 @@ export default function Profile() {
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 9 }}>
                 <div style={labelStyle}>Type</div>
               </div>
-              <input value={form.type} onChange={e => setForm({ ...form, type: e.target.value })} placeholder="cafe, pizzeria, sushi, bar..." style={inputStyle} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                {typeRows.map(t => (
+                  <div key={t.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 46px', gap: 10, alignItems: 'center' }}>
+                    <DropdownSelect value={t.value} options={RESTAURANT_TYPES}
+                      onChange={v => updateTypeRow(t.id, v)} width="100%" />
+                    <button onClick={() => removeTypeRow(t.id)} style={deleteButtonStyle}>
+                      <TrashIcon />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button onClick={addTypeRow} style={{ ...addButtonStyle, marginTop: 11 }}>
+                <PlusIcon /> Add type
+              </button>
             </div>
 
             <div style={{ marginTop: 16 }}>
@@ -436,6 +495,21 @@ export default function Profile() {
             </button>
           </Section>
 
+          {/* ---- Website ---- */}
+          <Section
+            title="Website"
+            icon={
+              <div style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(35,37,58,.07)', color: 'rgba(35,37,58,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.6 3 2.6 15 0 18-2.6-3-2.6-15 0-18z" />
+                </svg>
+              </div>
+            }
+          >
+            <input value={website} onChange={e => setWebsite(e.target.value)}
+              placeholder="biografia.cafe" style={inputStyle} />
+          </Section>
+
           {/* ---- Social media ---- */}
           <Section
             title="Social media"
@@ -489,6 +563,10 @@ export default function Profile() {
                     display: 'flex', gap: 8, padding: 10,
                     background: 'linear-gradient(180deg,transparent,rgba(21,22,34,.5))',
                   }}>
+                    <div onClick={openReposition} style={{
+                      fontSize: '12.5px', fontWeight: 800, color: '#23253A',
+                      background: 'rgba(255,255,255,.94)', padding: '6px 11px', borderRadius: 99, cursor: 'pointer',
+                    }}>Reposition</div>
                     <div onClick={() => setForm(f => ({ ...f, coverPhotoUrl: '' }))} style={{
                       fontSize: '12.5px', fontWeight: 800, color: '#F4574D',
                       background: 'rgba(255,255,255,.94)', padding: '6px 11px', borderRadius: 99, cursor: 'pointer',
@@ -567,6 +645,94 @@ export default function Profile() {
                 </div>
               ))}
             </div>
+
+            {/* Holidays & special days sub-section */}
+            <div style={{ marginTop: 22, paddingTop: 20, borderTop: '1px solid rgba(35,37,58,.08)' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+                <div>
+                  <div style={{ fontSize: '15.5px', fontWeight: 900 }}>Holidays &amp; special days</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 3 }}>These override the weekly hours on their date.</div>
+                </div>
+                <button onClick={addHoliday} style={{
+                  flexShrink: 0, display: 'flex', alignItems: 'center', gap: 7,
+                  height: 40, padding: '0 15px', borderRadius: 12,
+                  border: '1.5px dashed rgba(35,37,58,.2)', background: 'transparent',
+                  fontSize: '13.5px', fontWeight: 800, color: '#F4574D',
+                  cursor: 'pointer', transition: 'all .15s',
+                }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  Add special day
+                </button>
+              </div>
+
+              {holidays.length === 0 && (
+                <div style={{
+                  border: '1.5px dashed rgba(35,37,58,.16)', borderRadius: 14,
+                  padding: 22, marginTop: 14, textAlign: 'center',
+                  fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.45)',
+                }}>
+                  No special days yet — add Christmas Eve, New Year or a private event.
+                </div>
+              )}
+
+              {holidays.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 14 }}>
+                  {holidays.map(h => (
+                    <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <input value={h.label} onChange={e => updateHoliday(h.id, 'label', e.target.value)}
+                        placeholder="Occasion"
+                        style={{
+                          flex: 1, minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 12px',
+                          border: '1.5px solid rgba(35,37,58,.13)', borderRadius: 11,
+                          fontSize: '14.5px', fontWeight: 800, color: '#23253A', outline: 'none',
+                        }} />
+                      <input type="date" value={h.date} onChange={e => updateHoliday(h.id, 'date', e.target.value)}
+                        style={{
+                          flexShrink: 0, boxSizing: 'border-box', height: 40, padding: '0 11px',
+                          border: '1.5px solid rgba(35,37,58,.13)', borderRadius: 11,
+                          fontSize: 14, fontWeight: 800, color: '#23253A', outline: 'none',
+                        }} />
+                      {!h.closed ? (
+                        <>
+                          <input type="time" value={h.open} onChange={e => updateHoliday(h.id, 'open', e.target.value)}
+                            style={{
+                              flexShrink: 0, boxSizing: 'border-box', height: 40, padding: '0 10px',
+                              border: '1.5px solid rgba(35,37,58,.13)', borderRadius: 11,
+                              fontSize: 14, fontWeight: 800, color: '#23253A', outline: 'none',
+                            }} />
+                          <div style={{ fontSize: 14, fontWeight: 800, color: 'rgba(35,37,58,.35)' }}>&ndash;</div>
+                          <input type="time" value={h.close} onChange={e => updateHoliday(h.id, 'close', e.target.value)}
+                            style={{
+                              flexShrink: 0, boxSizing: 'border-box', height: 40, padding: '0 10px',
+                              border: '1.5px solid rgba(35,37,58,.13)', borderRadius: 11,
+                              fontSize: 14, fontWeight: 800, color: '#23253A', outline: 'none',
+                            }} />
+                        </>
+                      ) : (
+                        <div style={{ flexShrink: 0, width: 181, fontSize: '13.5px', fontWeight: 800, color: 'rgba(35,37,58,.45)', textAlign: 'center' }}>
+                          Closed all day
+                        </div>
+                      )}
+                      <button onClick={() => toggleHolidayClosed(h.id)} style={closedToggleBase}>
+                        {h.closed ? 'Open' : 'Closed'}
+                      </button>
+                      <button onClick={() => removeHoliday(h.id)} style={{
+                        flexShrink: 0, width: 40, height: 40, borderRadius: 11,
+                        background: 'rgba(244,87,77,.09)', border: '1.5px solid rgba(244,87,77,.28)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: '#F4574D', cursor: 'pointer', transition: 'all .15s',
+                      }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6.5 7l1 12.5h9L17.5 7" /><path d="M10.5 10.5v6M13.5 10.5v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </Section>
         </div>
 
@@ -575,6 +741,145 @@ export default function Profile() {
           <button onClick={saveAll} style={bottomSaveButtonStyle}>Save changes</button>
         </div>
       </div>
+
+      {/* ---- Reposition modal ---- */}
+      {repositionOpen && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 70,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32,
+        }}>
+          {/* Backdrop */}
+          <div onClick={closeReposition} style={{ position: 'absolute', inset: 0, background: 'rgba(21,22,34,.5)' }} />
+
+          {/* Modal panel */}
+          <div style={{
+            position: 'relative', width: 'min(720px,94vw)', maxHeight: 'calc(100vh - 64px)',
+            display: 'flex', flexDirection: 'column', background: '#FAF1E8', borderRadius: 24,
+            boxShadow: '0 28px 70px rgba(21,22,34,.34)', overflow: 'hidden',
+            animation: 'enjPop .22s cubic-bezier(.2,1.2,.4,1) both',
+          }}>
+            {/* Header */}
+            <div style={{
+              flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '20px 24px', borderBottom: '1px solid rgba(35,37,58,.08)',
+            }}>
+              <div>
+                <div style={{ fontSize: 19, fontWeight: 900 }}>Reposition cover</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 2 }}>Drag the photo to choose what stays in frame.</div>
+              </div>
+              <div onClick={closeReposition} style={{
+                width: 34, height: 34, borderRadius: 11, background: 'rgba(35,37,58,.06)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: 'rgba(35,37,58,.5)', cursor: 'pointer',
+              }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                  <line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 24px 8px' }}>
+              {/* Photo preview with grid overlay */}
+              <div style={{
+                position: 'relative', height: 'min(280px,34vh)', minHeight: 170,
+                borderRadius: 16, overflow: 'hidden', background: '#1B1D30', userSelect: 'none',
+              }}>
+                {form.coverPhotoUrl && (
+                  <img src={form.coverPhotoUrl} alt="Cover" draggable={false}
+                    style={{
+                      width: '100%', height: '100%', objectFit: 'cover',
+                      transform: `scale(${zoomScale})`, transition: 'transform .08s linear',
+                      display: 'block', pointerEvents: 'none',
+                    }} />
+                )}
+                {/* Grid lines */}
+                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,.5)' }} />
+                <div style={{ position: 'absolute', left: '33.33%', top: 0, bottom: 0, width: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
+                <div style={{ position: 'absolute', left: '66.66%', top: 0, bottom: 0, width: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
+                <div style={{ position: 'absolute', top: '33.33%', left: 0, right: 0, height: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
+                <div style={{ position: 'absolute', top: '66.66%', left: 0, right: 0, height: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
+                {/* Hint badge */}
+                <div style={{
+                  position: 'absolute', left: 14, bottom: 14,
+                  display: 'flex', alignItems: 'center', gap: 7,
+                  fontSize: 12, fontWeight: 800, color: '#fff',
+                  background: 'rgba(21,22,34,.55)', padding: '6px 11px', borderRadius: 99,
+                  pointerEvents: 'none', backdropFilter: 'blur(4px)',
+                }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 5 5 9 9 13" /><polyline points="15 11 19 15 15 19" /><line x1="5" y1="9" x2="19" y2="9" /><line x1="5" y1="15" x2="19" y2="15" />
+                  </svg>
+                  Drag to reposition
+                </div>
+              </div>
+
+              {/* Zoom slider */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 18 }}>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', whiteSpace: 'nowrap' }}>Zoom</div>
+                <input type="range" min="100" max="200" step="1" value={zoom}
+                  onChange={e => setZoom(Number(e.target.value))}
+                  style={{ flex: 1, minWidth: 0, accentColor: '#F4574D', height: 6, cursor: 'pointer' }} />
+                <div style={{ fontSize: 14, fontWeight: 900, width: 52, textAlign: 'right' }}>{(zoom / 100).toFixed(2)}x</div>
+              </div>
+
+              {/* Crop preview */}
+              <div style={{ marginTop: 20 }}>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 10 }}>How it crops in the app</div>
+                <div style={{ display: 'flex', gap: 14 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ height: 104, borderRadius: 14, overflow: 'hidden', background: '#F3E9DC' }}>
+                      {form.coverPhotoUrl && (
+                        <img src={form.coverPhotoUrl} alt="Card crop" style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoomScale})`, display: 'block' }} />
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 7 }}>Card in the feed</div>
+                  </div>
+                  <div style={{ flex: 'none', width: 132 }}>
+                    <div style={{ height: 104, borderRadius: 14, overflow: 'hidden', background: '#F3E9DC' }}>
+                      {form.coverPhotoUrl && (
+                        <img src={form.coverPhotoUrl} alt="Header crop" style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoomScale})`, display: 'block' }} />
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 7 }}>Page header</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div style={{
+              flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              gap: 12, padding: '16px 24px', borderTop: '1px solid rgba(35,37,58,.08)',
+              background: 'rgba(250,241,232,.96)',
+            }}>
+              <button onClick={resetZoom} style={{
+                display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 16px',
+                borderRadius: 12, fontSize: 14, fontWeight: 800, color: 'rgba(35,37,58,.55)',
+                cursor: 'pointer', background: 'transparent', border: 'none',
+              }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 11a8 8 0 1 1 3 6.2" /><polyline points="4 6 4 11 9 11" />
+                </svg>
+                Reset to centre
+              </button>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button onClick={closeReposition} style={{
+                  display: 'flex', alignItems: 'center', height: 44, padding: '0 18px',
+                  borderRadius: 12, background: '#fff', border: '1.5px solid rgba(35,37,58,.13)',
+                  fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
+                }}>Cancel</button>
+                <button onClick={closeReposition} style={{
+                  display: 'flex', alignItems: 'center', height: 44, padding: '0 22px',
+                  borderRadius: 12, background: '#F4574D', color: '#fff',
+                  fontSize: '14.5px', fontWeight: 800, border: 'none',
+                  boxShadow: '0 6px 16px rgba(244,87,77,.28)', cursor: 'pointer',
+                }}>Save position</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

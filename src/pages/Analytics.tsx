@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { AnalyticsDashboard, DailyStat } from '../types';
@@ -52,7 +52,12 @@ function labelsFromStats(stats: DailyStat[]): string[] {
 /* ------------------------------------------------------------------ */
 /*  Filter dailyStats by selected date range                           */
 /* ------------------------------------------------------------------ */
-function filterStats(stats: DailyStat[], range: string): DailyStat[] {
+function filterStats(
+  stats: DailyStat[],
+  range: string,
+  customFrom?: Date | null,
+  customTo?: Date | null,
+): DailyStat[] {
   if (!stats.length) return stats;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -72,8 +77,51 @@ function filterStats(stats: DailyStat[], range: string): DailyStat[] {
     const fromStr = from.toISOString().slice(0, 10);
     return stats.filter(s => s.date >= fromStr);
   }
-  // 'custom' – return all stats from the API
+  // 'custom' – filter by custom date range if both dates are set
+  if (range === 'custom' && customFrom && customTo) {
+    const fromStr = customFrom.toISOString().slice(0, 10);
+    const toStr   = customTo.toISOString().slice(0, 10);
+    return stats.filter(s => s.date >= fromStr && s.date <= toStr);
+  }
   return stats;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Calendar helper utilities                                          */
+/* ------------------------------------------------------------------ */
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+/** Monday-based day-of-week: 0 = Mon, 6 = Sun */
+function startDayOfMonth(year: number, month: number): number {
+  const d = new Date(year, month, 1).getDay(); // 0=Sun
+  return d === 0 ? 6 : d - 1;
+}
+
+function isSameDay(a: Date | null, b: Date | null): boolean {
+  if (!a || !b) return false;
+  return a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+}
+
+function isBetween(d: Date, from: Date | null, to: Date | null): boolean {
+  if (!from || !to) return false;
+  const t = d.getTime();
+  return t > from.getTime() && t < to.getTime();
+}
+
+function formatDateShort(d: Date | null): string {
+  if (!d) return '---';
+  return `${SHORT_MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -188,6 +236,74 @@ export default function Analytics() {
   const [activeTab, setActiveTab]   = useState<'overview' | 'discounts' | 'menu' | 'loyalty'>('overview');
   const [dateRange, setDateRange]   = useState<'today' | '7d' | '30d' | 'custom'>('30d');
 
+  /* ---- Custom date range calendar state ---- */
+  const [customOpen, setCustomOpen]       = useState(false);
+  const [customFrom, setCustomFrom]       = useState<Date | null>(null);
+  const [customTo, setCustomTo]           = useState<Date | null>(null);
+  const [appliedFrom, setAppliedFrom]     = useState<Date | null>(null);
+  const [appliedTo, setAppliedTo]         = useState<Date | null>(null);
+  const [pickingFrom, setPickingFrom]     = useState(true);
+  const [calMonth, setCalMonth]           = useState(new Date().getMonth());
+  const [calYear, setCalYear]             = useState(new Date().getFullYear());
+  const [monthDropdownOpen, setMonthDropdownOpen] = useState(false);
+  const [yearDropdownOpen, setYearDropdownOpen]   = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  /* ---- close popover on outside click ---- */
+  useEffect(() => {
+    if (!customOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setCustomOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [customOpen]);
+
+  const openCustomPicker = useCallback(() => {
+    const now = new Date();
+    setCustomFrom(appliedFrom);
+    setCustomTo(appliedTo);
+    setPickingFrom(true);
+    setCalMonth(appliedFrom ? appliedFrom.getMonth() : now.getMonth());
+    setCalYear(appliedFrom ? appliedFrom.getFullYear() : now.getFullYear());
+    setMonthDropdownOpen(false);
+    setYearDropdownOpen(false);
+    setCustomOpen(true);
+    setDateRange('custom');
+  }, [appliedFrom, appliedTo]);
+
+  const applyCustomRange = useCallback(() => {
+    if (customFrom && customTo) {
+      setAppliedFrom(customFrom);
+      setAppliedTo(customTo);
+      setCustomOpen(false);
+    }
+  }, [customFrom, customTo]);
+
+  const pickDay = useCallback((day: number) => {
+    const picked = new Date(calYear, calMonth, day);
+    picked.setHours(0, 0, 0, 0);
+    if (pickingFrom) {
+      setCustomFrom(picked);
+      // If picked from-date is after current to-date, reset to
+      if (customTo && picked.getTime() > customTo.getTime()) {
+        setCustomTo(null);
+      }
+      setPickingFrom(false);
+    } else {
+      // If picked to-date is before from-date, swap
+      if (customFrom && picked.getTime() < customFrom.getTime()) {
+        setCustomTo(customFrom);
+        setCustomFrom(picked);
+      } else {
+        setCustomTo(picked);
+      }
+      setPickingFrom(true);
+    }
+  }, [calYear, calMonth, pickingFrom, customFrom, customTo]);
+
   /* ---- real analytics data ---- */
   const [dashboard, setDashboard] = useState<AnalyticsDashboard | null>(null);
   const [loading, setLoading]     = useState(true);
@@ -229,7 +345,7 @@ export default function Analytics() {
   ];
 
   /* ---- overview data (from real API, filtered by date range) ---- */
-  const filteredStats = filterStats(dashboard?.dailyStats ?? [], dateRange);
+  const filteredStats = filterStats(dashboard?.dailyStats ?? [], dateRange, appliedFrom, appliedTo);
   const profilePts = filteredStats.map(s => s.profileViews);
   const menuPts    = filteredStats.map(s => s.menuOpens);
   const qrPts      = filteredStats.map(s => s.qrScans);
@@ -268,11 +384,18 @@ export default function Analytics() {
       {/* ============================================================ */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Analytics</div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ position: 'relative', display: 'flex', gap: 8 }}>
           {ranges.map(r => {
             const active = dateRange === r.key;
             return (
-              <div key={r.key} onClick={() => setDateRange(r.key)} style={{
+              <div key={r.key} onClick={() => {
+                if (r.key === 'custom') {
+                  openCustomPicker();
+                } else {
+                  setDateRange(r.key);
+                  setCustomOpen(false);
+                }
+              }} style={{
                 display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 16px',
                 borderRadius: 12,
                 background: active ? '#23253A' : '#fff',
@@ -287,6 +410,261 @@ export default function Analytics() {
               </div>
             );
           })}
+
+          {/* ============================================================ */}
+          {/*  Custom date range calendar popover                           */}
+          {/* ============================================================ */}
+          {customOpen && (
+            <div ref={popoverRef} style={{
+              position: 'absolute', top: 48, right: 0, zIndex: 40,
+              width: 340, background: '#fff', borderRadius: 18,
+              border: '1px solid rgba(35,37,58,.08)',
+              boxShadow: '0 20px 48px rgba(21,22,34,.2)',
+              padding: 18, animation: 'enjIn .14s ease both',
+            }}>
+              {/* Title */}
+              <div style={{ fontSize: 15.5, fontWeight: 900 }}>Custom range</div>
+
+              {/* From / To date fields */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 14 }}>
+                <div onClick={() => setPickingFrom(true)} style={{
+                  flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 12,
+                  border: `1.5px solid ${pickingFrom ? CORAL : 'rgba(35,37,58,.14)'}`,
+                  background: pickingFrom ? 'rgba(244,87,77,.05)' : '#fff',
+                  cursor: 'pointer', transition: 'all .15s',
+                }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase', color: pickingFrom ? CORAL : 'rgba(35,37,58,.4)' }}>From</div>
+                  <div style={{ fontSize: 14.5, fontWeight: 900, marginTop: 2, color: customFrom ? TEXT : 'rgba(35,37,58,.3)' }}>{formatDateShort(customFrom)}</div>
+                </div>
+                <div style={{ flex: 'none', color: 'rgba(35,37,58,.25)' }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+                </div>
+                <div onClick={() => setPickingFrom(false)} style={{
+                  flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 12,
+                  border: `1.5px solid ${!pickingFrom ? CORAL : 'rgba(35,37,58,.14)'}`,
+                  background: !pickingFrom ? 'rgba(244,87,77,.05)' : '#fff',
+                  cursor: 'pointer', transition: 'all .15s',
+                }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase', color: !pickingFrom ? CORAL : 'rgba(35,37,58,.4)' }}>To</div>
+                  <div style={{ fontSize: 14.5, fontWeight: 900, marginTop: 2, color: customTo ? TEXT : 'rgba(35,37,58,.3)' }}>{formatDateShort(customTo)}</div>
+                </div>
+              </div>
+
+              {/* Hint text */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, fontWeight: 800, color: CORAL, marginTop: 10 }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: CORAL }} />
+                {pickingFrom ? 'Pick a start date' : 'Pick an end date'}
+              </div>
+
+              {/* Month / Year navigation */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16 }}>
+                {/* Prev arrow */}
+                <div onClick={() => {
+                  if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); }
+                  else setCalMonth(m => m - 1);
+                  setMonthDropdownOpen(false); setYearDropdownOpen(false);
+                }} style={{
+                  flex: 'none', width: 32, height: 32, borderRadius: 10,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: 'rgba(35,37,58,.5)', cursor: 'pointer',
+                }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
+                </div>
+
+                {/* Month dropdown */}
+                <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                  <div onClick={() => { setMonthDropdownOpen(o => !o); setYearDropdownOpen(false); }} style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    height: 34, borderRadius: 10,
+                    border: `1.5px solid ${monthDropdownOpen ? 'rgba(35,37,58,.28)' : 'rgba(35,37,58,.14)'}`,
+                    background: '#fff', fontSize: 14, fontWeight: 900, cursor: 'pointer',
+                    transition: 'border-color .15s',
+                  }}>
+                    {MONTH_NAMES[calMonth]}
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="rgba(35,37,58,.5)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${monthDropdownOpen ? '180deg' : '0deg'})`, transition: 'transform .18s ease' }}><polyline points="6 9.5 12 15.5 18 9.5" /></svg>
+                  </div>
+                  {monthDropdownOpen && (
+                    <div style={{
+                      position: 'absolute', top: 40, left: 0, right: 0, zIndex: 50,
+                      maxHeight: 200, overflowY: 'auto',
+                      background: '#fff', borderRadius: 12,
+                      border: '1px solid rgba(35,37,58,.08)',
+                      boxShadow: '0 16px 40px rgba(21,22,34,.18)',
+                      padding: 5, animation: 'enjIn .14s ease both',
+                    }}>
+                      {MONTH_NAMES.map((name, i) => (
+                        <div key={name} onClick={() => { setCalMonth(i); setMonthDropdownOpen(false); }} style={{
+                          display: 'flex', alignItems: 'center', height: 34, padding: '0 10px',
+                          borderRadius: 9,
+                          background: i === calMonth ? 'rgba(244,87,77,.1)' : 'transparent',
+                          fontSize: 13.5, fontWeight: 800,
+                          color: i === calMonth ? CORAL : TEXT,
+                          cursor: 'pointer',
+                        }}
+                          onMouseEnter={e => { if (i !== calMonth) (e.currentTarget.style.background = 'rgba(244,87,77,.08)'); }}
+                          onMouseLeave={e => { if (i !== calMonth) (e.currentTarget.style.background = 'transparent'); }}
+                        >{name}</div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Year dropdown */}
+                <div style={{ position: 'relative', flex: 'none', width: 86 }}>
+                  <div onClick={() => { setYearDropdownOpen(o => !o); setMonthDropdownOpen(false); }} style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    height: 34, borderRadius: 10,
+                    border: `1.5px solid ${yearDropdownOpen ? 'rgba(35,37,58,.28)' : 'rgba(35,37,58,.14)'}`,
+                    background: '#fff', fontSize: 14, fontWeight: 900, cursor: 'pointer',
+                    transition: 'border-color .15s',
+                  }}>
+                    {calYear}
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="rgba(35,37,58,.5)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${yearDropdownOpen ? '180deg' : '0deg'})`, transition: 'transform .18s ease' }}><polyline points="6 9.5 12 15.5 18 9.5" /></svg>
+                  </div>
+                  {yearDropdownOpen && (
+                    <div style={{
+                      position: 'absolute', top: 40, left: 0, right: 0, zIndex: 50,
+                      maxHeight: 200, overflowY: 'auto',
+                      background: '#fff', borderRadius: 12,
+                      border: '1px solid rgba(35,37,58,.08)',
+                      boxShadow: '0 16px 40px rgba(21,22,34,.18)',
+                      padding: 5, animation: 'enjIn .14s ease both',
+                    }}>
+                      {Array.from({ length: 5 }, (_, i) => calYear - 2 + i).map(y => (
+                        <div key={y} onClick={() => { setCalYear(y); setYearDropdownOpen(false); }} style={{
+                          display: 'flex', alignItems: 'center', height: 34, padding: '0 10px',
+                          borderRadius: 9,
+                          background: y === calYear ? 'rgba(244,87,77,.1)' : 'transparent',
+                          fontSize: 13.5, fontWeight: 800,
+                          color: y === calYear ? CORAL : TEXT,
+                          cursor: 'pointer',
+                        }}
+                          onMouseEnter={e => { if (y !== calYear) (e.currentTarget.style.background = 'rgba(244,87,77,.08)'); }}
+                          onMouseLeave={e => { if (y !== calYear) (e.currentTarget.style.background = 'transparent'); }}
+                        >{y}</div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Next arrow */}
+                <div onClick={() => {
+                  if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); }
+                  else setCalMonth(m => m + 1);
+                  setMonthDropdownOpen(false); setYearDropdownOpen(false);
+                }} style={{
+                  flex: 'none', width: 32, height: 32, borderRadius: 10,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: 'rgba(35,37,58,.5)', cursor: 'pointer',
+                }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
+                </div>
+              </div>
+
+              {/* Calendar grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2, marginTop: 10 }}>
+                {/* Weekday headers */}
+                {WEEKDAYS.map(w => (
+                  <div key={w} style={{ height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 900, color: 'rgba(35,37,58,.35)' }}>{w}</div>
+                ))}
+                {/* Day cells */}
+                {(() => {
+                  const totalDays = daysInMonth(calYear, calMonth);
+                  const offset = startDayOfMonth(calYear, calMonth);
+                  const cells: React.ReactNode[] = [];
+
+                  // Empty cells for offset
+                  for (let i = 0; i < offset; i++) {
+                    cells.push(<div key={`empty-${i}`} style={{ height: 36 }} />);
+                  }
+
+                  for (let day = 1; day <= totalDays; day++) {
+                    const date = new Date(calYear, calMonth, day);
+                    date.setHours(0, 0, 0, 0);
+                    const isStart = isSameDay(date, customFrom);
+                    const isEnd   = isSameDay(date, customTo);
+                    const isInRange = isBetween(date, customFrom, customTo);
+                    const isSelected = isStart || isEnd;
+
+                    // Band background for range highlighting
+                    let bandBg = 'transparent';
+                    let bandRadius = '0';
+                    if (isStart && customTo && !isSameDay(customFrom, customTo)) {
+                      bandBg = 'rgba(244,87,77,.1)';
+                      bandRadius = '10px 0 0 10px';
+                    } else if (isEnd && customFrom && !isSameDay(customFrom, customTo)) {
+                      bandBg = 'rgba(244,87,77,.1)';
+                      bandRadius = '0 10px 10px 0';
+                    } else if (isStart && isEnd) {
+                      bandBg = 'transparent';
+                      bandRadius = '10px';
+                    } else if (isInRange) {
+                      bandBg = 'rgba(244,87,77,.1)';
+                      bandRadius = '0';
+                    }
+
+                    // Inner circle styles
+                    const circleBg = isSelected ? CORAL : 'transparent';
+                    const circleFg = isSelected ? '#fff' : TEXT;
+                    const weight = isSelected ? 900 : 700;
+
+                    cells.push(
+                      <div key={day} onClick={() => pickDay(day)} style={{
+                        height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        background: bandBg, borderRadius: bandRadius, cursor: 'pointer',
+                      }}>
+                        <div
+                          onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = 'rgba(35,37,58,.06)'; }}
+                          onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
+                          style={{
+                            width: 32, height: 32, borderRadius: 10,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            background: circleBg, color: circleFg,
+                            fontSize: 13.5, fontWeight: weight,
+                            transition: 'background .12s',
+                          }}
+                        >{day}</div>
+                      </div>
+                    );
+                  }
+                  return cells;
+                })()}
+              </div>
+
+              {/* Footer: date range summary */}
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 14 }}>
+                {customFrom && customTo
+                  ? `${formatDateShort(customFrom)}  \u2013  ${formatDateShort(customTo)}`
+                  : customFrom
+                    ? `${formatDateShort(customFrom)}  \u2013  ...`
+                    : 'Select a date range'}
+              </div>
+
+              {/* Footer: Cancel / Apply buttons */}
+              <div style={{ display: 'flex', gap: 9, marginTop: 14 }}>
+                <div onClick={() => setCustomOpen(false)} style={{
+                  flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  height: 42, borderRadius: 12, background: '#fff',
+                  border: '1.5px solid rgba(35,37,58,.14)',
+                  fontSize: 14, fontWeight: 800, cursor: 'pointer',
+                }}
+                  onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(35,37,58,.3)')}
+                  onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(35,37,58,.14)')}
+                >Cancel</div>
+                <div onClick={applyCustomRange} style={{
+                  flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  height: 42, borderRadius: 12,
+                  background: customFrom && customTo ? CORAL : 'rgba(244,87,77,.4)',
+                  color: '#fff', fontSize: 14, fontWeight: 800,
+                  cursor: customFrom && customTo ? 'pointer' : 'default',
+                  boxShadow: customFrom && customTo ? '0 6px 16px rgba(244,87,77,.28)' : 'none',
+                }}
+                  onMouseEnter={e => { if (customFrom && customTo) e.currentTarget.style.background = '#E6483E'; }}
+                  onMouseLeave={e => { if (customFrom && customTo) e.currentTarget.style.background = CORAL; }}
+                >Apply</div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

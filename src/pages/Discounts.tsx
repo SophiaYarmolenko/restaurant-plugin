@@ -14,13 +14,16 @@ const labelStyle: React.CSSProperties = {
   color: 'rgba(35,37,58,.45)', marginBottom: 6,
 };
 
+interface TimeSlot { from: string; to: string }
+
 const CARD_TYPES = ['ALL', 'MEMBER', 'STUDENT', 'PENSIONER', 'BUSINESS'];
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const EMPTY = {
   name: '', description: '', longDescription: '', discountType: 'PERCENTAGE' as Discount['discountType'],
   value: '', cardTypes: ['ALL'], startAt: '', endAt: '',
   recurring: false, recurringDays: [] as number[],
-  recurringStartTime: '', recurringEndTime: '', dishIds: [] as string[],
+  timeSlots: [{ from: '', to: '' }] as TimeSlot[],
+  dishIds: [] as string[],
   wholeMenu: true,
 };
 
@@ -75,6 +78,9 @@ export default function Discounts() {
   /* Dropdown state */
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
 
+  /* Confirmation dialog */
+  const [confirmDialog, setConfirmDialog] = useState<{ discountId: string } | null>(null);
+
   const load = async () => {
     if (!restaurantId) return;
     const [d, ds, cats] = await Promise.all([
@@ -89,17 +95,21 @@ export default function Discounts() {
   const openForm = (d?: Discount) => {
     if (d) {
       setEditId(d.id);
+      const initialSlot: TimeSlot = {
+        from: d.recurringStartTime || '',
+        to: d.recurringEndTime || '',
+      };
       setForm({
         name: d.name, description: d.description || '', longDescription: '',
         discountType: d.discountType,
         value: d.value ? String(d.value) : '', cardTypes: d.cardTypes,
         startAt: d.startAt ? d.startAt.slice(0, 16) : '', endAt: d.endAt ? d.endAt.slice(0, 16) : '',
         recurring: d.recurring, recurringDays: d.recurringDays || [],
-        recurringStartTime: d.recurringStartTime || '', recurringEndTime: d.recurringEndTime || '',
+        timeSlots: (initialSlot.from || initialSlot.to) ? [initialSlot] : [{ from: '', to: '' }],
         dishIds: d.dishIds || [],
         wholeMenu: !d.dishIds || d.dishIds.length === 0,
       });
-    } else { setEditId(null); setForm({ ...EMPTY }); }
+    } else { setEditId(null); setForm({ ...EMPTY, timeSlots: [{ from: '', to: '' }] }); }
     setItemQuery('');
     setOpenCategories(new Set());
     setTypeDropdownOpen(false);
@@ -107,13 +117,14 @@ export default function Discounts() {
 
   const save = async () => {
     if (!restaurantId || !form) return;
+    const firstSlot = form.timeSlots[0] || { from: '', to: '' };
     const data = {
       name: form.name, description: form.description || null, discountType: form.discountType,
       value: form.value ? parseFloat(form.value) : null, cardTypes: form.cardTypes,
       startAt: form.startAt ? new Date(form.startAt).toISOString() : new Date().toISOString(),
       endAt: form.endAt ? new Date(form.endAt).toISOString() : null,
       recurring: form.recurring, recurringDays: form.recurringDays,
-      recurringStartTime: form.recurringStartTime || null, recurringEndTime: form.recurringEndTime || null,
+      recurringStartTime: firstSlot.from || null, recurringEndTime: firstSlot.to || null,
       dishIds: form.wholeMenu ? [] : form.dishIds, active: true,
     };
     if (editId) await api.discounts.update(restaurantId, editId, data);
@@ -121,15 +132,24 @@ export default function Discounts() {
     setForm(null); load();
   };
 
-  const remove = async (id: string) => {
-    if (!restaurantId || !confirm('Delete this discount?')) return;
-    await api.discounts.delete(restaurantId, id);
+  const confirmRemove = (id: string) => {
+    setConfirmDialog({ discountId: id });
+  };
+
+  const executeRemove = async () => {
+    if (!restaurantId || !confirmDialog) return;
+    await api.discounts.delete(restaurantId, confirmDialog.discountId);
+    setConfirmDialog(null);
     setForm(null);
     load();
   };
 
   const toggleIn = (arr: string[], val: string) => arr.includes(val) ? arr.filter(v => v !== val) : [...arr, val];
   const toggleDay = (day: number) => { if (!form) return; setForm({ ...form, recurringDays: form.recurringDays.includes(day) ? form.recurringDays.filter(d => d !== day) : [...form.recurringDays, day] }); };
+
+  const addTimeSlot = () => { if (!form) return; setForm({ ...form, timeSlots: [...form.timeSlots, { from: '', to: '' }] }); };
+  const removeTimeSlot = (index: number) => { if (!form) return; const next = form.timeSlots.filter((_, i) => i !== index); setForm({ ...form, timeSlots: next.length > 0 ? next : [{ from: '', to: '' }] }); };
+  const updateTimeSlot = (index: number, field: 'from' | 'to', value: string) => { if (!form) return; const next = form.timeSlots.map((s, i) => i === index ? { ...s, [field]: value } : s); setForm({ ...form, timeSlots: next }); };
 
   /* Filtered discounts */
   const activeCount = discounts.filter(d => d.active).length;
@@ -165,6 +185,7 @@ export default function Discounts() {
     return 'Free item';
   };
 
+  const totalDishCount = dishes.length;
   const selectedDishCount = f ? f.dishIds.length : 0;
 
   return (
@@ -592,21 +613,49 @@ export default function Discounts() {
                         </div>
                       </div>
                       <div style={{ marginTop: 16 }}>
-                        <div style={{ ...labelStyle, marginBottom: 7 }}>Time interval</div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                          <input
-                            type="time"
-                            value={f.recurringStartTime}
-                            onChange={e => setForm({ ...f, recurringStartTime: e.target.value })}
-                            style={{ ...inputStyle, width: 'auto', boxSizing: 'border-box' }}
-                          />
-                          <div style={{ fontSize: 14, fontWeight: 800, color: 'rgba(35,37,58,.35)' }}>to</div>
-                          <input
-                            type="time"
-                            value={f.recurringEndTime}
-                            onChange={e => setForm({ ...f, recurringEndTime: e.target.value })}
-                            style={{ ...inputStyle, width: 'auto', boxSizing: 'border-box' }}
-                          />
+                        <div style={{ ...labelStyle, marginBottom: 7 }}>Time intervals</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          {f.timeSlots.map((slot, idx) => (
+                            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                              <input
+                                type="time"
+                                value={slot.from}
+                                onChange={e => updateTimeSlot(idx, 'from', e.target.value)}
+                                style={{ ...inputStyle, width: 'auto', boxSizing: 'border-box' }}
+                              />
+                              <div style={{ fontSize: 14, fontWeight: 800, color: 'rgba(35,37,58,.35)' }}>to</div>
+                              <input
+                                type="time"
+                                value={slot.to}
+                                onChange={e => updateTimeSlot(idx, 'to', e.target.value)}
+                                style={{ ...inputStyle, width: 'auto', boxSizing: 'border-box' }}
+                              />
+                              <div style={{ flex: 1 }} />
+                              <div
+                                onClick={() => removeTimeSlot(idx)}
+                                style={{
+                                  flex: 'none', width: 44, height: 44, borderRadius: 12,
+                                  background: 'rgba(244,87,77,.09)', border: '1.5px solid rgba(244,87,77,.28)',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  color: '#F4574D', cursor: 'pointer', transition: 'all .15s',
+                                }}
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9L17.5 7"/><path d="M10.5 10.5v6M13.5 10.5v6"/></svg>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div
+                          onClick={addTimeSlot}
+                          style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 8, height: 40,
+                            padding: '0 15px', borderRadius: 12, border: '1.5px dashed rgba(35,37,58,.2)',
+                            color: '#F4574D', fontSize: '13.5px', fontWeight: 800, marginTop: 9,
+                            cursor: 'pointer', transition: 'all .15s',
+                          }}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                          Add time interval
                         </div>
                       </div>
                     </>
@@ -665,12 +714,12 @@ export default function Discounts() {
                     </div>
                     <div onClick={() => setForm({ ...f, wholeMenu: !f.wholeMenu })} style={{ cursor: 'pointer' }}>
                       <div style={{
-                        width: 48, height: 28, borderRadius: 99, position: 'relative', transition: 'background .2s',
+                        width: 52, height: 30, borderRadius: 99, position: 'relative', transition: 'background .2s',
                         background: f.wholeMenu ? '#F4574D' : 'rgba(35,37,58,.18)',
                       }}>
                         <div style={{
-                          position: 'absolute', top: 3, left: f.wholeMenu ? 23 : 3,
-                          width: 22, height: 22, borderRadius: '50%', background: '#fff',
+                          position: 'absolute', top: 3, left: f.wholeMenu ? 25 : 3,
+                          width: 24, height: 24, borderRadius: '50%', background: '#fff',
                           boxShadow: '0 2px 6px rgba(35,37,58,.25)', transition: 'left .2s',
                         }} />
                       </div>
@@ -710,7 +759,7 @@ export default function Discounts() {
                           )}
                         </div>
                         <div style={{ flex: 'none', fontSize: 13, fontWeight: 800, color: 'rgba(35,37,58,.5)', whiteSpace: 'nowrap' }}>
-                          {selectedDishCount} selected
+                          {selectedDishCount} of {totalDishCount} selected
                         </div>
                       </div>
 
@@ -816,7 +865,7 @@ export default function Discounts() {
             }}>
               {editId && (
                 <div
-                  onClick={() => remove(editId)}
+                  onClick={() => confirmRemove(editId)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 18px',
                     borderRadius: 12, background: 'rgba(244,87,77,.09)', border: '1.5px solid rgba(244,87,77,.28)',
@@ -845,6 +894,50 @@ export default function Discounts() {
                   boxShadow: '0 6px 16px rgba(244,87,77,.28)',
                 }}
               >Save discount</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation dialog */}
+      {confirmDialog && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 80,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32,
+        }}>
+          <div
+            onClick={() => setConfirmDialog(null)}
+            style={{ position: 'absolute', inset: 0, background: 'rgba(21,22,34,.5)' }}
+          />
+          <div style={{
+            position: 'relative', width: '100%', maxWidth: 400,
+            background: '#fff', borderRadius: 20, padding: '28px 24px 20px',
+            boxShadow: '0 28px 70px rgba(21,22,34,.34)',
+            animation: 'enjPop .22s cubic-bezier(.2,1.2,.4,1) both',
+          }}>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#23253A' }}>Delete discount?</div>
+            <div style={{
+              fontSize: '14.5px', fontWeight: 700, color: 'rgba(35,37,58,.55)',
+              marginTop: 8, lineHeight: 1.45,
+            }}>This action cannot be undone.</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 22, justifyContent: 'flex-end' }}>
+              <div
+                onClick={() => setConfirmDialog(null)}
+                style={{
+                  display: 'flex', alignItems: 'center', height: 44, padding: '0 18px',
+                  borderRadius: 12, background: '#fff', border: '1.5px solid rgba(35,37,58,.13)',
+                  fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
+                }}
+              >Cancel</div>
+              <div
+                onClick={executeRemove}
+                style={{
+                  display: 'flex', alignItems: 'center', height: 44, padding: '0 20px',
+                  borderRadius: 12, background: '#F4574D', color: '#fff',
+                  fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
+                  boxShadow: '0 6px 16px rgba(244,87,77,.28)',
+                }}
+              >Delete</div>
             </div>
           </div>
         </div>
