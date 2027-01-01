@@ -2,8 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { WorkingHoursEntry, Holiday } from '../types';
+import { useTranslation } from '../i18n';
 
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DAY_KEYS = ['day.monday', 'day.tuesday', 'day.wednesday', 'day.thursday', 'day.friday', 'day.saturday', 'day.sunday'];
 
 const CONTACT_TYPES = ['Phone', 'Email'];
 const SOCIAL_PLATFORMS = ['Instagram', 'Facebook', 'TikTok'];
@@ -100,6 +101,7 @@ function ChevronIcon() {
 function DropdownSelect({ value, options, onChange, width }: {
   value: string; options: string[]; onChange: (v: string) => void; width?: number | string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -126,7 +128,7 @@ function DropdownSelect({ value, options, onChange, width }: {
           color: value ? '#23253A' : 'rgba(35,37,58,.35)',
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
-          {value || 'Select...'}
+          {value || t('common.select')}
         </div>
         <div style={{
           flex: 'none', width: 24, height: 24, borderRadius: 8,
@@ -202,6 +204,7 @@ function Section({ title, subtitle, icon, defaultOpen = true, children }: {
 
 export default function Profile() {
   const { restaurant, restaurantId, refresh } = useRestaurant();
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     name: '', type: '', address: '',
     coverPhotoUrl: '', phone: '', loyaltyEnabled: false,
@@ -209,7 +212,7 @@ export default function Profile() {
     street: '', building: '', city: '', postCode: '', country: 'Poland', mapsLink: '',
   });
   const [hours, setHours] = useState<(WorkingHoursEntry & { closed?: boolean })[]>(
-    DAYS.map((_, i) => ({ dayOfWeek: i, openTime: '09:00', closeTime: '22:00', closed: false }))
+    DAY_KEYS.map((_, i) => ({ dayOfWeek: i, openTime: '09:00', closeTime: '22:00', closed: false }))
   );
   const [contacts, setContacts] = useState<ContactRow[]>([
     { id: 1, kind: 'Phone', value: '' },
@@ -327,7 +330,7 @@ export default function Profile() {
         socialLinks: socialLinksJson,
       });
       await refresh();
-      showMsg('Profile saved');
+      showMsg(t('profile.profileSaved'));
     } catch (e: unknown) { showMsg(e instanceof Error ? e.message : 'Error'); }
   };
 
@@ -343,7 +346,7 @@ export default function Profile() {
       }));
       const result = await api.restaurants.setHours(restaurantId, hoursPayload);
       setHours(result.map((entry, idx) => ({ ...entry, closed: hours[idx]?.closed || false })));
-      showMsg('All changes saved');
+      showMsg(t('profile.allChangesSaved'));
     } catch (e: unknown) { showMsg(e instanceof Error ? e.message : 'Error'); }
   };
 
@@ -364,8 +367,8 @@ export default function Profile() {
       const data = await res.json();
       setForm(f => ({ ...f, coverPhotoUrl: data.url }));
       await refresh();
-      showMsg('Cover photo updated!');
-    } catch { showMsg('Upload failed. Max 10 MB, JPEG/PNG/WebP only.'); }
+      showMsg(t('profile.coverPhotoUpdated'));
+    } catch { showMsg(t('profile.uploadFailed')); }
     setUploading(false);
   }, [restaurantId, refresh]);
 
@@ -421,7 +424,7 @@ export default function Profile() {
     if (row?.serverId) {
       try {
         await api.holidays.delete(restaurantId, row.serverId);
-        showMsg('Holiday deleted');
+        showMsg(t('profile.holidayDeleted'));
       } catch (e: unknown) { showMsg(e instanceof Error ? e.message : 'Failed to delete holiday'); }
     }
   };
@@ -471,10 +474,10 @@ export default function Profile() {
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
         <div>
-          <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Public restaurant profile</div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>What members see on the app's main screen. Changes are live immediately.</div>
+          <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('profile.title')}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>{t('profile.subtitle')}</div>
         </div>
-        <button onClick={saveAll} style={saveButtonStyle}>Save changes</button>
+        <button onClick={saveAll} style={saveButtonStyle}>{t('profile.saveChanges')}</button>
       </div>
 
       {msg && (
@@ -484,23 +487,23 @@ export default function Profile() {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 24, marginTop: 26, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-          <Section title="Basics">
+          <Section title={t('profile.basics')}>
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 46px', gap: 10 }}>
               <div>
-                <div style={labelStyle}>Restaurant name</div>
+                <div style={labelStyle}>{t('profile.restaurantName')}</div>
                 <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} style={inputStyle} />
               </div>
             </div>
 
             <div style={{ marginTop: 16, maxWidth: 200 }}>
-              <div style={labelStyle}>Currency</div>
+              <div style={labelStyle}>{t('profile.currency')}</div>
               <DropdownSelect value={form.currency} options={['PLN', 'EUR', 'USD', 'GBP', 'CHF']}
                 onChange={v => setForm({ ...form, currency: v })} width="100%" />
             </div>
 
             <div style={{ marginTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 9 }}>
-                <div style={labelStyle}>Type</div>
+                <div style={labelStyle}>{t('profile.type')}</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                 {typeRows.map(t => (
@@ -514,42 +517,42 @@ export default function Profile() {
                 ))}
               </div>
               <button onClick={addTypeRow} style={{ ...addButtonStyle, marginTop: 11 }}>
-                <PlusIcon /> Add type
+                <PlusIcon /> {t('profile.addType')}
               </button>
             </div>
 
             <div style={{ marginTop: 16 }}>
-              <div style={{ ...labelStyle, marginBottom: 9 }}>Address</div>
+              <div style={{ ...labelStyle, marginBottom: 9 }}>{t('profile.address')}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', gap: 13 }}>
                 <div>
-                  <div style={subLabelStyle}>Street</div>
+                  <div style={subLabelStyle}>{t('profile.street')}</div>
                   <input value={form.street} onChange={e => setForm({ ...form, street: e.target.value })}
                     placeholder="ul. Jozefa" style={inputStyle} />
                 </div>
                 <div>
-                  <div style={subLabelStyle}>Building / unit</div>
+                  <div style={subLabelStyle}>{t('profile.building')}</div>
                   <input value={form.building} onChange={e => setForm({ ...form, building: e.target.value })}
                     placeholder="24" style={inputStyle} />
                 </div>
                 <div>
-                  <div style={subLabelStyle}>City</div>
+                  <div style={subLabelStyle}>{t('profile.city')}</div>
                   <input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })}
                     placeholder="Krakow" style={inputStyle} />
                 </div>
                 <div>
-                  <div style={subLabelStyle}>Post code</div>
+                  <div style={subLabelStyle}>{t('profile.postCode')}</div>
                   <input value={form.postCode} onChange={e => setForm({ ...form, postCode: e.target.value })}
                     placeholder="31-056" style={inputStyle} />
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <div style={subLabelStyle}>Country</div>
+                  <div style={subLabelStyle}>{t('profile.country')}</div>
                   <DropdownSelect value={form.country}
                     options={['Poland', 'Germany', 'France', 'United Kingdom', 'Switzerland', 'Ukraine']}
                     onChange={v => setForm({ ...form, country: v })} width="100%" />
                 </div>
               </div>
               <div style={{ marginTop: 13 }}>
-                <div style={subLabelStyle}>Link to Google Maps</div>
+                <div style={subLabelStyle}>{t('profile.mapsLink')}</div>
                 <input value={form.mapsLink} onChange={e => setForm({ ...form, mapsLink: e.target.value })}
                   placeholder="https://maps.app.goo.gl/..." style={inputStyle} />
               </div>
@@ -557,8 +560,8 @@ export default function Profile() {
           </Section>
 
           <Section
-            title="Contact information"
-            subtitle="Shown in the &quot;Contact&quot; tab on your app page."
+            title={t('profile.contactInfo')}
+            subtitle={t('profile.contactSubtitle')}
             icon={
               <div style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(244,87,77,.11)', color: '#F4574D', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -583,12 +586,12 @@ export default function Profile() {
               ))}
             </div>
             <button onClick={addContact} style={addButtonStyle}>
-              <PlusIcon /> Add contact method
+              <PlusIcon /> {t('profile.addContact')}
             </button>
           </Section>
 
           <Section
-            title="Website"
+            title={t('profile.website')}
             icon={
               <div style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(35,37,58,.07)', color: 'rgba(35,37,58,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -602,7 +605,7 @@ export default function Profile() {
           </Section>
 
           <Section
-            title="Social media"
+            title={t('profile.socialMedia')}
             subtitle={`Grouped under "Follow ${form.name}" in the app.`}
             icon={
               <div style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(52,120,246,.11)', color: '#3478F6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -628,11 +631,11 @@ export default function Profile() {
               ))}
             </div>
             <button onClick={addSocial} style={addButtonStyle}>
-              <PlusIcon /> Add social network
+              <PlusIcon /> {t('profile.addSocial')}
             </button>
           </Section>
 
-          <Section title="Cover photo" subtitle="Shown at the top of your card and page.">
+          <Section title={t('profile.coverPhoto')} subtitle={t('profile.coverPhotoSubtitle')}>
             <div style={{ display: 'flex', gap: 16 }}>
               <div style={{
                 flex: 'none', width: 264, height: 158, borderRadius: 16, overflow: 'hidden',
@@ -642,7 +645,7 @@ export default function Profile() {
                   <img src={form.coverPhotoUrl} alt="Cover" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 ) : (
                   <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(35,37,58,.3)', fontSize: 14, fontWeight: 800 }}>
-                    No cover photo
+                    {t('profile.noCoverPhoto')}
                   </div>
                 )}
                 {form.coverPhotoUrl && (
@@ -654,11 +657,11 @@ export default function Profile() {
                     <div onClick={openReposition} style={{
                       fontSize: '12.5px', fontWeight: 800, color: '#23253A',
                       background: 'rgba(255,255,255,.94)', padding: '6px 11px', borderRadius: 99, cursor: 'pointer',
-                    }}>Reposition</div>
+                    }}>{t('profile.reposition')}</div>
                     <div onClick={() => setForm(f => ({ ...f, coverPhotoUrl: '' }))} style={{
                       fontSize: '12.5px', fontWeight: 800, color: '#F4574D',
                       background: 'rgba(255,255,255,.94)', padding: '6px 11px', borderRadius: 99, cursor: 'pointer',
-                    }}>Remove</div>
+                    }}>{t('profile.remove')}</div>
                   </div>
                 )}
               </div>
@@ -688,10 +691,10 @@ export default function Profile() {
                   <path d="M12 17V5" /><polyline points="7 10 12 5 17 10" /><path d="M4 17v2h16v-2" />
                 </svg>
                 <div style={{ fontSize: 14, fontWeight: 800 }}>
-                  {uploading ? 'Uploading...' : 'Drop a new photo here'}
+                  {uploading ? t('profile.uploading') : t('profile.dropPhoto')}
                 </div>
                 <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>
-                  JPG or PNG &middot; min 1200&times;800
+                  {t('profile.jpgOrPng')}
                 </div>
                 <input ref={fileInputRef} type="file" accept="image/jpeg,image/png" style={{ display: 'none' }}
                   onChange={e => {
@@ -703,12 +706,12 @@ export default function Profile() {
             </div>
           </Section>
 
-          <Section title="Working hours">
+          <Section title={t('profile.workingHours')}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               {hours.map((entry, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{ flex: 1, fontSize: '14.5px', fontWeight: 800, color: entry.closed ? 'rgba(35,37,58,.45)' : '#23253A' }}>
-                    {DAYS[idx]}
+                    {t(DAY_KEYS[idx])}
                   </div>
                   {!entry.closed ? (
                     <>
@@ -722,11 +725,11 @@ export default function Profile() {
                     </>
                   ) : (
                     <div style={{ flex: 'none', width: 181, fontSize: '13.5px', fontWeight: 800, color: 'rgba(35,37,58,.45)', textAlign: 'center' }}>
-                      Closed all day
+                      {t('profile.closedAllDay')}
                     </div>
                   )}
                   <button onClick={() => toggleClosed(idx)} style={closedToggleBase}>
-                    {entry.closed ? 'Open' : 'Closed'}
+                    {entry.closed ? t('profile.open') : t('profile.closed')}
                   </button>
                 </div>
               ))}
@@ -735,8 +738,8 @@ export default function Profile() {
             <div style={{ marginTop: 22, paddingTop: 20, borderTop: '1px solid rgba(35,37,58,.08)' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
                 <div>
-                  <div style={{ fontSize: '15.5px', fontWeight: 900 }}>Holidays &amp; special days</div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 3 }}>These override the weekly hours on their date.</div>
+                  <div style={{ fontSize: '15.5px', fontWeight: 900 }}>{t('profile.holidays')}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 3 }}>{t('profile.holidaysSubtitle')}</div>
                 </div>
                 <button onClick={addHoliday} style={{
                   flexShrink: 0, display: 'flex', alignItems: 'center', gap: 7,
@@ -748,7 +751,7 @@ export default function Profile() {
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round">
                     <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
                   </svg>
-                  Add special day
+                  {t('profile.addSpecialDay')}
                 </button>
               </div>
 
@@ -758,7 +761,7 @@ export default function Profile() {
                   padding: 22, marginTop: 14, textAlign: 'center',
                   fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.45)',
                 }}>
-                  No special days yet — add Christmas Eve, New Year or a private event.
+                  {t('profile.noSpecialDays')}
                 </div>
               )}
 
@@ -767,7 +770,7 @@ export default function Profile() {
                   {holidays.map(h => (
                     <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <input value={h.label} onChange={e => updateHoliday(h.id, 'label', e.target.value)}
-                        placeholder="Occasion"
+                        placeholder={t('profile.occasion')}
                         style={{
                           flex: 1, minWidth: 0, boxSizing: 'border-box', height: 40, padding: '0 12px',
                           border: '1.5px solid rgba(35,37,58,.13)', borderRadius: 11,
@@ -797,11 +800,11 @@ export default function Profile() {
                         </>
                       ) : (
                         <div style={{ flexShrink: 0, width: 181, fontSize: '13.5px', fontWeight: 800, color: 'rgba(35,37,58,.45)', textAlign: 'center' }}>
-                          Closed all day
+                          {t('profile.closedAllDay')}
                         </div>
                       )}
                       <button onClick={() => toggleHolidayClosed(h.id)} style={closedToggleBase}>
-                        {h.closed ? 'Open' : 'Closed'}
+                        {h.closed ? t('profile.open') : t('profile.closed')}
                       </button>
                       <button onClick={() => removeHoliday(h.id)} style={{
                         flexShrink: 0, width: 40, height: 40, borderRadius: 11,
@@ -822,7 +825,7 @@ export default function Profile() {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
-          <button onClick={saveAll} style={bottomSaveButtonStyle}>Save changes</button>
+          <button onClick={saveAll} style={bottomSaveButtonStyle}>{t('profile.saveChanges')}</button>
         </div>
       </div>
 
@@ -844,8 +847,8 @@ export default function Profile() {
               padding: '20px 24px', borderBottom: '1px solid rgba(35,37,58,.08)',
             }}>
               <div>
-                <div style={{ fontSize: 19, fontWeight: 900 }}>Reposition cover</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 2 }}>Drag the photo to choose what stays in frame.</div>
+                <div style={{ fontSize: 19, fontWeight: 900 }}>{t('profile.repositionCover')}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 2 }}>{t('profile.dragToReposition')}</div>
               </div>
               <div onClick={closeReposition} style={{
                 width: 34, height: 34, borderRadius: 11, background: 'rgba(35,37,58,.06)',
@@ -886,12 +889,12 @@ export default function Profile() {
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="9 5 5 9 9 13" /><polyline points="15 11 19 15 15 19" /><line x1="5" y1="9" x2="19" y2="9" /><line x1="5" y1="15" x2="19" y2="15" />
                   </svg>
-                  Drag to reposition
+                  {t('profile.dragInstruction')}
                 </div>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 18 }}>
-                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', whiteSpace: 'nowrap' }}>Zoom</div>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', whiteSpace: 'nowrap' }}>{t('profile.zoom')}</div>
                 <input type="range" min="100" max="200" step="1" value={zoom}
                   onChange={e => setZoom(Number(e.target.value))}
                   style={{ flex: 1, minWidth: 0, accentColor: '#F4574D', height: 6, cursor: 'pointer' }} />
@@ -899,7 +902,7 @@ export default function Profile() {
               </div>
 
               <div style={{ marginTop: 20 }}>
-                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 10 }}>How it crops in the app</div>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 10 }}>{t('profile.howItCrops')}</div>
                 <div style={{ display: 'flex', gap: 14 }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ height: 104, borderRadius: 14, overflow: 'hidden', background: '#F3E9DC' }}>
@@ -907,7 +910,7 @@ export default function Profile() {
                         <img src={form.coverPhotoUrl} alt="Card crop" style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoomScale})`, display: 'block' }} />
                       )}
                     </div>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 7 }}>Card in the feed</div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 7 }}>{t('profile.cardInFeed')}</div>
                   </div>
                   <div style={{ flex: 'none', width: 132 }}>
                     <div style={{ height: 104, borderRadius: 14, overflow: 'hidden', background: '#F3E9DC' }}>
@@ -915,7 +918,7 @@ export default function Profile() {
                         <img src={form.coverPhotoUrl} alt="Header crop" style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoomScale})`, display: 'block' }} />
                       )}
                     </div>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 7 }}>Page header</div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 7 }}>{t('profile.pageHeader')}</div>
                   </div>
                 </div>
               </div>
@@ -934,20 +937,20 @@ export default function Profile() {
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 11a8 8 0 1 1 3 6.2" /><polyline points="4 6 4 11 9 11" />
                 </svg>
-                Reset to centre
+                {t('profile.resetToCentre')}
               </button>
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={closeReposition} style={{
                   display: 'flex', alignItems: 'center', height: 44, padding: '0 18px',
                   borderRadius: 12, background: '#fff', border: '1.5px solid rgba(35,37,58,.13)',
                   fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
-                }}>Cancel</button>
+                }}>{t('profile.cancel')}</button>
                 <button onClick={closeReposition} style={{
                   display: 'flex', alignItems: 'center', height: 44, padding: '0 22px',
                   borderRadius: 12, background: '#F4574D', color: '#fff',
                   fontSize: '14.5px', fontWeight: 800, border: 'none',
                   boxShadow: '0 6px 16px rgba(244,87,77,.28)', cursor: 'pointer',
-                }}>Save position</button>
+                }}>{t('profile.savePosition')}</button>
               </div>
             </div>
           </div>

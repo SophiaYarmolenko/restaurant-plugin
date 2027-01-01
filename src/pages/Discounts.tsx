@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { Discount, Dish, Category } from '../types';
+import { useTranslation } from '../i18n';
 
 const inputStyle: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box' as const, height: 44, padding: '0 13px',
@@ -59,6 +60,7 @@ function windowLabel(d: Discount): string {
 
 export default function Discounts() {
   const { restaurantId } = useRestaurant();
+  const { t } = useTranslation();
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -173,10 +175,10 @@ export default function Discounts() {
 
   const f = form;
 
-  const discTypeLabel = (t: Discount['discountType']) => {
-    if (t === 'PERCENTAGE') return 'Percentage (%)';
-    if (t === 'FIXED_AMOUNT') return 'Fixed amount (PLN)';
-    return 'Free item';
+  const discTypeLabel = (dtype: Discount['discountType']) => {
+    if (dtype === 'PERCENTAGE') return t('discounts.percentage');
+    if (dtype === 'FIXED_AMOUNT') return t('discounts.fixedAmount');
+    return t('discounts.freeItemType');
   };
 
   const totalDishCount = dishes.length;
@@ -185,7 +187,7 @@ export default function Discounts() {
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
-        <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Discounts</div>
+        <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('discounts.title')}</div>
         <div
           onClick={() => openForm()}
           style={{
@@ -196,7 +198,7 @@ export default function Discounts() {
           }}
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Create discount
+          {t('discounts.createDiscount')}
         </div>
       </div>
 
@@ -214,7 +216,7 @@ export default function Discounts() {
             onChange={e => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
-            placeholder="Search discounts by name"
+            placeholder={t('discounts.searchPlaceholder')}
             style={{
               flex: 1, minWidth: 0, border: 'none', background: 'transparent',
               fontSize: 14, fontWeight: 800, color: '#23253A', outline: 'none',
@@ -235,9 +237,9 @@ export default function Discounts() {
         </div>
 
         {([
-          { key: 'all' as FilterTab, label: 'All', count: discounts.length },
-          { key: 'active' as FilterTab, label: 'Active', count: activeCount },
-          { key: 'inactive' as FilterTab, label: 'Inactive', count: inactiveCount },
+          { key: 'all' as FilterTab, label: t('discounts.all'), count: discounts.length },
+          { key: 'active' as FilterTab, label: t('discounts.active'), count: activeCount },
+          { key: 'inactive' as FilterTab, label: t('discounts.inactive'), count: inactiveCount },
         ]).map(pill => {
           const active = filterTab === pill.key;
           return (
@@ -274,11 +276,11 @@ export default function Discounts() {
           }}>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
           </div>
-          <div style={{ fontSize: 19, fontWeight: 900, marginTop: 16 }}>No discounts yet</div>
+          <div style={{ fontSize: 19, fontWeight: 900, marginTop: 16 }}>{t('discounts.noDiscounts')}</div>
           <div style={{
             fontSize: '14.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 6,
             maxWidth: 360, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.45,
-          }}>Create your first offer and it will appear in the app instantly.</div>
+          }}>{t('discounts.createFirstOffer')}</div>
           <div
             onClick={() => openForm()}
             style={{
@@ -287,7 +289,7 @@ export default function Discounts() {
               fontSize: '14.5px', fontWeight: 800, marginTop: 20,
               boxShadow: '0 6px 16px rgba(244,87,77,.28)', cursor: 'pointer',
             }}
-          >Create your first discount</div>
+          >{t('discounts.createFirstDiscount')}</div>
         </div>
       )}
 
@@ -323,7 +325,7 @@ export default function Discounts() {
                     padding: '5px 10px', borderRadius: 99,
                     color: d.active ? '#1B8553' : 'rgba(35,37,58,.5)',
                     background: d.active ? 'rgba(52,168,83,.12)' : 'rgba(35,37,58,.06)',
-                  }}>{d.active ? 'Active' : 'Inactive'}</div>
+                  }}>{d.active ? t('discounts.active') : t('discounts.inactive')}</div>
                 </div>
 
                 <div style={{ fontSize: '17.5px', fontWeight: 900, marginTop: 15, lineHeight: 1.2 }}>{d.name}</div>
@@ -349,10 +351,10 @@ export default function Discounts() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, fontWeight: 800, color: 'rgba(35,37,58,.5)' }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><line x1="14" y1="14" x2="14" y2="17"/></svg>
-                    0 scans
+                    0 {t('discounts.scans')}
                   </div>
                   <div style={{ fontSize: 13, fontWeight: 800, color: 'rgba(35,37,58,.45)' }}>
-                    {d.dishIds && d.dishIds.length > 0 ? `${d.dishIds.length} items` : 'Entire menu'}
+                    {d.dishIds && d.dishIds.length > 0 ? `${d.dishIds.length} ${t('discounts.items')}` : t('discounts.entireMenu')}
                   </div>
                 </div>
               </div>
@@ -382,7 +384,7 @@ export default function Discounts() {
               flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               gap: 14, padding: '20px 24px', borderBottom: '1px solid rgba(35,37,58,.08)',
             }}>
-              <div style={{ fontSize: 20, fontWeight: 900 }}>{editId ? 'Edit discount' : 'New discount'}</div>
+              <div style={{ fontSize: 20, fontWeight: 900 }}>{editId ? t('discounts.editDiscount') : t('discounts.newDiscount')}</div>
               <div
                 onClick={() => setForm(null)}
                 style={{
@@ -403,7 +405,7 @@ export default function Discounts() {
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
                 }}>
                   <div>
-                    <div style={labelStyle}>Name</div>
+                    <div style={labelStyle}>{t('discounts.name')}</div>
                     <input
                       value={f.name}
                       onChange={e => setForm({ ...f, name: e.target.value })}
@@ -413,14 +415,14 @@ export default function Discounts() {
                   </div>
                   <div style={{ marginTop: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
-                      <div style={labelStyle}>Short description</div>
-                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>shown on the discount card</div>
+                      <div style={labelStyle}>{t('discounts.shortDescription')}</div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>{t('discounts.shownOnCard')}</div>
                     </div>
                     <textarea
                       value={f.description}
                       onChange={e => setForm({ ...f, description: e.target.value })}
                       rows={2}
-                      placeholder="One line the customer sees on the card"
+                      placeholder={t('discounts.shortDescPlaceholder')}
                       style={{
                         ...inputStyle, height: 'auto', padding: '11px 13px',
                         resize: 'none' as const, lineHeight: 1.45, fontWeight: 700,
@@ -429,14 +431,14 @@ export default function Discounts() {
                   </div>
                   <div style={{ marginTop: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
-                      <div style={labelStyle}>Full description</div>
-                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>shown when the discount is opened</div>
+                      <div style={labelStyle}>{t('discounts.fullDescription')}</div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>{t('discounts.shownWhenOpened')}</div>
                     </div>
                     <textarea
                       value={f.longDescription}
                       onChange={e => setForm({ ...f, longDescription: e.target.value })}
                       rows={4}
-                      placeholder="Terms, what's included, anything a guest should know before showing the QR."
+                      placeholder={t('discounts.fullDescPlaceholder')}
                       style={{
                         ...inputStyle, height: 'auto', padding: '11px 13px',
                         resize: 'vertical' as const, lineHeight: 1.45, fontWeight: 700,
@@ -449,7 +451,7 @@ export default function Discounts() {
                   background: '#fff', borderRadius: 18, padding: 20,
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
                 }}>
-                  <div style={{ fontSize: 16, fontWeight: 900, marginBottom: 14 }}>Discount type</div>
+                  <div style={{ fontSize: 16, fontWeight: 900, marginBottom: 14 }}>{t('discounts.discountType')}</div>
                   <div style={{ maxWidth: 280, position: 'relative' }}>
                     <div
                       onClick={() => setTypeDropdownOpen(!typeDropdownOpen)}
@@ -501,7 +503,7 @@ export default function Discounts() {
 
                   {f.discountType !== 'FREE_ITEM' && (
                     <div style={{ marginTop: 14, maxWidth: 220 }}>
-                      <div style={labelStyle}>{f.discountType === 'PERCENTAGE' ? 'Percentage' : 'Amount'}</div>
+                      <div style={labelStyle}>{f.discountType === 'PERCENTAGE' ? t('discounts.percentageLabel') : t('discounts.amountLabel')}</div>
                       <div style={{
                         display: 'flex', alignItems: 'center', height: 44,
                         border: '1.5px solid rgba(35,37,58,.13)', borderRadius: 12, background: '#fff', overflow: 'hidden',
@@ -530,11 +532,11 @@ export default function Discounts() {
                   background: '#fff', borderRadius: 18, padding: 20,
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
                 }}>
-                  <div style={{ fontSize: 16, fontWeight: 900 }}>Schedule</div>
+                  <div style={{ fontSize: 16, fontWeight: 900 }}>{t('discounts.schedule')}</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 13 }}>
                     {[
-                      { key: true, label: 'Recurring', hint: 'Repeats every week on selected days & times.' },
-                      { key: false, label: 'One-time', hint: 'Runs between specific start & end dates.' },
+                      { key: true, label: t('discounts.recurringLabel'), hint: t('discounts.recurringHint') },
+                      { key: false, label: t('discounts.oneTime'), hint: t('discounts.oneTimeHint') },
                     ].map(opt => {
                       const selected = f.recurring === opt.key;
                       return (
@@ -566,7 +568,7 @@ export default function Discounts() {
                   {f.recurring && (
                     <>
                       <div style={{ marginTop: 16 }}>
-                        <div style={{ ...labelStyle, marginBottom: 7 }}>Repeats on</div>
+                        <div style={{ ...labelStyle, marginBottom: 7 }}>{t('discounts.repeatsOn')}</div>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           {DAY_NAMES.map((name, i) => {
                             const on = f.recurringDays.includes(i);
@@ -588,7 +590,7 @@ export default function Discounts() {
                         </div>
                       </div>
                       <div style={{ marginTop: 16 }}>
-                        <div style={{ ...labelStyle, marginBottom: 7 }}>Time intervals</div>
+                        <div style={{ ...labelStyle, marginBottom: 7 }}>{t('discounts.timeIntervals')}</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {f.timeSlots.map((slot, idx) => (
                             <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
@@ -598,7 +600,7 @@ export default function Discounts() {
                                 onChange={e => updateTimeSlot(idx, 'from', e.target.value)}
                                 style={{ ...inputStyle, width: 'auto', boxSizing: 'border-box' }}
                               />
-                              <div style={{ fontSize: 14, fontWeight: 800, color: 'rgba(35,37,58,.35)' }}>to</div>
+                              <div style={{ fontSize: 14, fontWeight: 800, color: 'rgba(35,37,58,.35)' }}>{t('discounts.to')}</div>
                               <input
                                 type="time"
                                 value={slot.to}
@@ -630,7 +632,7 @@ export default function Discounts() {
                           }}
                         >
                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                          Add time interval
+                          {t('discounts.addTimeInterval')}
                         </div>
                       </div>
                     </>
@@ -639,11 +641,11 @@ export default function Discounts() {
                   {!f.recurring && (
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 16 }}>
                       <div>
-                        <div style={labelStyle}>Starts</div>
+                        <div style={labelStyle}>{t('discounts.starts')}</div>
                         <input type="date" value={f.startAt ? f.startAt.slice(0, 10) : ''} onChange={e => setForm({ ...f, startAt: e.target.value })} style={inputStyle} />
                       </div>
                       <div>
-                        <div style={labelStyle}>Ends</div>
+                        <div style={labelStyle}>{t('discounts.ends')}</div>
                         <input type="date" value={f.endAt ? f.endAt.slice(0, 10) : ''} onChange={e => setForm({ ...f, endAt: e.target.value })} style={inputStyle} />
                       </div>
                     </div>
@@ -654,9 +656,9 @@ export default function Discounts() {
                   background: '#fff', borderRadius: 18, padding: 20,
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
                 }}>
-                  <div style={{ fontSize: 16, fontWeight: 900 }}>Applies to</div>
+                  <div style={{ fontSize: 16, fontWeight: 900 }}>{t('discounts.appliesTo')}</div>
                   <div style={{ marginTop: 13 }}>
-                    <div style={labelStyle}>Customer types</div>
+                    <div style={labelStyle}>{t('discounts.customerTypes')}</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       {CARD_TYPES.map(ct => {
                         const active = f.cardTypes.includes(ct);
@@ -682,8 +684,8 @@ export default function Discounts() {
                     marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(35,37,58,.07)',
                   }}>
                     <div>
-                      <div style={{ fontSize: '14.5px', fontWeight: 900 }}>Applies to the entire menu</div>
-                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 2 }}>Turn off to pick individual dishes.</div>
+                      <div style={{ fontSize: '14.5px', fontWeight: 900 }}>{t('discounts.appliesToEntireMenu')}</div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 2 }}>{t('discounts.turnOffToPick')}</div>
                     </div>
                     <div onClick={() => setForm({ ...f, wholeMenu: !f.wholeMenu })} style={{ cursor: 'pointer' }}>
                       <div style={{
@@ -711,7 +713,7 @@ export default function Discounts() {
                           <input
                             value={itemQuery}
                             onChange={e => setItemQuery(e.target.value)}
-                            placeholder="Search by dish"
+                            placeholder={t('discounts.searchByDish')}
                             style={{
                               flex: 1, minWidth: 0, border: 'none', background: 'transparent',
                               fontSize: '14.5px', fontWeight: 800, color: '#23253A', outline: 'none',
@@ -731,7 +733,7 @@ export default function Discounts() {
                           )}
                         </div>
                         <div style={{ flex: 'none', fontSize: 13, fontWeight: 800, color: 'rgba(35,37,58,.5)', whiteSpace: 'nowrap' }}>
-                          {selectedDishCount} of {totalDishCount} selected
+                          {selectedDishCount} {t('discounts.ofSelected')} {totalDishCount} {t('discounts.selected')}
                         </div>
                       </div>
 
@@ -844,7 +846,7 @@ export default function Discounts() {
                   }}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 12.5h9L17.5 7"/><path d="M10.5 10.5v6M13.5 10.5v6"/></svg>
-                  Delete discount
+                  {t('discounts.deleteDiscount')}
                 </div>
               )}
               <div style={{ flex: 1 }} />
@@ -855,7 +857,7 @@ export default function Discounts() {
                   borderRadius: 12, background: '#fff', border: '1.5px solid rgba(35,37,58,.13)',
                   fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
                 }}
-              >Cancel</div>
+              >{t('discounts.cancel')}</div>
               <div
                 onClick={save}
                 style={{
@@ -864,7 +866,7 @@ export default function Discounts() {
                   fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
                   boxShadow: '0 6px 16px rgba(244,87,77,.28)',
                 }}
-              >Save discount</div>
+              >{t('discounts.saveDiscount')}</div>
             </div>
           </div>
         </div>
@@ -885,11 +887,11 @@ export default function Discounts() {
             boxShadow: '0 28px 70px rgba(21,22,34,.34)',
             animation: 'enjPop .22s cubic-bezier(.2,1.2,.4,1) both',
           }}>
-            <div style={{ fontSize: 20, fontWeight: 900, color: '#23253A' }}>Delete discount?</div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#23253A' }}>{t('discounts.deleteConfirm')}</div>
             <div style={{
               fontSize: '14.5px', fontWeight: 700, color: 'rgba(35,37,58,.55)',
               marginTop: 8, lineHeight: 1.45,
-            }}>This action cannot be undone.</div>
+            }}>{t('discounts.cannotUndo')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 22, justifyContent: 'flex-end' }}>
               <div
                 onClick={() => setConfirmDialog(null)}
@@ -898,7 +900,7 @@ export default function Discounts() {
                   borderRadius: 12, background: '#fff', border: '1.5px solid rgba(35,37,58,.13)',
                   fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
                 }}
-              >Cancel</div>
+              >{t('discounts.cancel')}</div>
               <div
                 onClick={executeRemove}
                 style={{
@@ -907,7 +909,7 @@ export default function Discounts() {
                   fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
                   boxShadow: '0 6px 16px rgba(244,87,77,.28)',
                 }}
-              >Delete</div>
+              >{t('discounts.delete')}</div>
             </div>
           </div>
         </div>

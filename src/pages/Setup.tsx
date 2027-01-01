@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { operatorApi } from '../api';
 import { getGoogleSignInUrl, exchangeCodeForTokens, isCallbackUrl, getCallbackCode } from '../auth';
+import { useTranslation, Lang } from '../i18n';
 
 type Step = 'sign-in' | 'email-input' | 'loading' | 'register' | 'thank-you-new' | 'thank-you-pending';
 
@@ -48,8 +49,15 @@ const CheckCircle = () => (
   </svg>
 );
 
+const languages: { code: Lang; flag: string; label: string }[] = [
+  { code: 'en', flag: '\uD83C\uDDEC\uD83C\uDDE7', label: 'EN' },
+  { code: 'ua', flag: '\uD83C\uDDFA\uD83C\uDDE6', label: 'UA' },
+  { code: 'pl', flag: '\uD83C\uDDF5\uD83C\uDDF1', label: 'PL' },
+];
+
 export default function Setup() {
   const { setRestaurantId } = useRestaurant();
+  const { t, lang, setLang } = useTranslation();
   const [step, setStep] = useState<Step>('sign-in');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -80,7 +88,7 @@ export default function Setup() {
           })
           .catch(() => {
             window.history.replaceState({}, '', '/');
-            setError('Sign-in failed. Please try again.');
+            setError(t('setup.signInFailed'));
             setStep('sign-in');
           });
       }
@@ -93,7 +101,7 @@ export default function Setup() {
 
   const handleEmailContinue = async () => {
     if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
+      setError(t('setup.validEmail'));
       return;
     }
     setError('');
@@ -113,9 +121,9 @@ export default function Setup() {
   };
 
   const handleRegister = async () => {
-    if (!form.ownerName.trim()) { setError('Please enter your name.'); return; }
-    if (!form.restaurantName.trim()) { setError('Please enter your restaurant name.'); return; }
-    if (!form.phone.trim()) { setError('Please enter a phone number.'); return; }
+    if (!form.ownerName.trim()) { setError(t('setup.enterName')); return; }
+    if (!form.restaurantName.trim()) { setError(t('setup.enterRestaurantName')); return; }
+    if (!form.phone.trim()) { setError(t('setup.enterPhone')); return; }
     setError('');
     setStep('loading');
     try {
@@ -128,7 +136,7 @@ export default function Setup() {
       setStep('thank-you-new');
     } catch (e: unknown) {
       setStep('register');
-      setError(e instanceof Error ? e.message : 'Registration failed. Please try again.');
+      setError(e instanceof Error ? e.message : t('setup.registrationFailed'));
     }
   };
 
@@ -154,13 +162,47 @@ export default function Setup() {
           <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: '1.6px', color: '#fff', background: 'rgba(255,255,255,.22)', padding: '6px 11px', borderRadius: 99 }}>BUSINESS</div>
         </div>
         <div style={{ maxWidth: 420 }}>
-          <div style={{ fontSize: 36, fontWeight: 900, color: '#fff', lineHeight: 1.06, letterSpacing: '-1px' }}>Reach thousands of hungry customers.</div>
-          <div style={{ fontSize: '16.5px', fontWeight: 700, color: 'rgba(255,255,255,.88)', lineHeight: 1.4, marginTop: 14 }}>Set up your restaurant profile in minutes. Build your menu, run discounts, reward regulars.</div>
+          <div style={{ fontSize: 36, fontWeight: 900, color: '#fff', lineHeight: 1.06, letterSpacing: '-1px' }}>{t('setup.heroTitle')}</div>
+          <div style={{ fontSize: '16.5px', fontWeight: 700, color: 'rgba(255,255,255,.88)', lineHeight: 1.4, marginTop: 14 }}>{t('setup.heroSubtitle')}</div>
         </div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,.72)' }}>Already partnered with 240 places across Poland</div>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,.72)' }}>{t('setup.partneredWith')}</div>
       </div>
 
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px', position: 'relative' }}>
+        {/* Language switcher in top-right */}
+        <div style={{
+          position: 'absolute', top: 20, right: 24,
+          display: 'flex', gap: 6,
+        }}>
+          {languages.map(l => {
+            const isActive = lang === l.code;
+            return (
+              <div
+                key={l.code}
+                onClick={() => setLang(l.code)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 32,
+                  padding: '0 10px',
+                  borderRadius: 99,
+                  background: isActive ? '#F4574D' : '#fff',
+                  color: isActive ? '#fff' : 'rgba(35,37,58,.55)',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  border: isActive ? '1.5px solid #F4574D' : '1.5px solid rgba(35,37,58,.13)',
+                  transition: 'all .15s',
+                }}
+              >
+                <span style={{ fontSize: 14 }}>{l.flag}</span>
+                <span>{l.label}</span>
+              </div>
+            );
+          })}
+        </div>
+
         <div style={{ width: '100%', maxWidth: 392 }}>
 
           {error && (
@@ -173,17 +215,17 @@ export default function Setup() {
 
           {step === 'sign-in' && (
             <>
-              <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Welcome</div>
+              <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('setup.welcome')}</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 6, lineHeight: 1.45 }}>
-                Manage your restaurant on Enjoy's.
+                {t('setup.manageRestaurant')}
               </div>
               <button onClick={handleGoogleSignIn} style={{ ...btnPrimary, marginTop: 28 }}>
-                Log in
+                {t('setup.login')}
                 <ChevronRight />
               </button>
               <button onClick={handleGoogleSignIn} style={{ ...btnGoogle, marginTop: 12 }}>
                 <GoogleIcon />
-                Sign up with Google
+                {t('setup.signUpGoogle')}
               </button>
             </>
           )}
@@ -191,14 +233,14 @@ export default function Setup() {
           {step === 'email-input' && (
             <>
               <button onClick={handleEmailContinue} style={{ ...btnPrimary, marginTop: 20 }}>
-                Continue
+                {t('setup.continue')}
                 <ChevronRight />
               </button>
               <button onClick={startOver} style={{
                 marginTop: 10, background: 'none', border: 'none', cursor: 'pointer',
                 fontSize: 14, fontWeight: 800, color: 'rgba(35,37,58,.4)', width: '100%',
                 textAlign: 'center', padding: 8,
-              }}>Back</button>
+              }}>{t('setup.back')}</button>
             </>
           )}
 
@@ -212,7 +254,7 @@ export default function Setup() {
               }} />
               <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
               <div style={{ fontSize: 16, fontWeight: 800, color: 'rgba(35,37,58,.5)', marginTop: 20 }}>
-                Checking your account...
+                {t('setup.checkingAccount')}
               </div>
             </div>
           )}
@@ -224,17 +266,17 @@ export default function Setup() {
                 borderRadius: 14, background: 'rgba(66,133,244,.07)', border: '1px solid rgba(66,133,244,.18)',
               }}>
                 <div style={{ flex: 1, fontSize: 14, fontWeight: 800, color: '#23253A' }}>
-                  Signed in as <span style={{ color: '#4285F4' }}>{email}</span>
+                  {t('setup.signedInAs')} <span style={{ color: '#4285F4' }}>{email}</span>
                 </div>
-                <div onClick={startOver} style={{ fontSize: 13, fontWeight: 800, color: '#F4574D', cursor: 'pointer' }}>Change</div>
+                <div onClick={startOver} style={{ fontSize: 13, fontWeight: 800, color: '#F4574D', cursor: 'pointer' }}>{t('setup.change')}</div>
               </div>
-              <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px', marginTop: 20 }}>Register your restaurant</div>
+              <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px', marginTop: 20 }}>{t('setup.registerTitle')}</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 6, lineHeight: 1.45 }}>
-                Tell us about yourself and your restaurant.
+                {t('setup.registerSubtitle')}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 22 }}>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, marginBottom: 7 }}>Your name</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, marginBottom: 7 }}>{t('setup.yourName')}</div>
                   <input
                     value={form.ownerName}
                     onChange={e => setForm({ ...form, ownerName: e.target.value })}
@@ -243,7 +285,7 @@ export default function Setup() {
                   />
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, marginBottom: 7 }}>Restaurant name</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, marginBottom: 7 }}>{t('setup.restaurantName')}</div>
                   <input
                     value={form.restaurantName}
                     onChange={e => setForm({ ...form, restaurantName: e.target.value })}
@@ -252,7 +294,7 @@ export default function Setup() {
                   />
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, marginBottom: 7 }}>Phone number</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, marginBottom: 7 }}>{t('setup.phoneNumber')}</div>
                   <input
                     value={form.phone}
                     onChange={e => setForm({ ...form, phone: e.target.value })}
@@ -262,7 +304,7 @@ export default function Setup() {
                 </div>
               </div>
               <button onClick={handleRegister} style={{ ...btnPrimary, marginTop: 20 }}>
-                Submit
+                {t('setup.submit')}
                 <ChevronRight />
               </button>
             </>
@@ -272,16 +314,16 @@ export default function Setup() {
             <div style={{ textAlign: 'center', paddingTop: 20 }}>
               <CheckCircle />
               <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-.6px', marginTop: 20, lineHeight: 1.15 }}>
-                Thank you!
+                {t('setup.thankYou')}
               </div>
               <div style={{ fontSize: 16, fontWeight: 700, color: 'rgba(35,37,58,.55)', marginTop: 12, lineHeight: 1.5 }}>
-                We will contact you soon to finish setting up your account.
+                {t('setup.contactSoon')}
               </div>
               <button onClick={startOver} style={{
                 marginTop: 28, background: 'none', border: '1.5px solid rgba(35,37,58,.13)',
                 borderRadius: 14, cursor: 'pointer', fontSize: 14, fontWeight: 800,
                 color: 'rgba(35,37,58,.5)', padding: '12px 24px',
-              }}>Back to sign in</button>
+              }}>{t('setup.backToSignIn')}</button>
             </div>
           )}
 
@@ -289,16 +331,16 @@ export default function Setup() {
             <div style={{ textAlign: 'center', paddingTop: 20 }}>
               <CheckCircle />
               <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-.6px', marginTop: 20, lineHeight: 1.15 }}>
-                Thank you!
+                {t('setup.thankYou')}
               </div>
               <div style={{ fontSize: 16, fontWeight: 700, color: 'rgba(35,37,58,.55)', marginTop: 12, lineHeight: 1.5 }}>
-                We will contact you soon.
+                {t('setup.contactSoonShort')}
               </div>
               <button onClick={startOver} style={{
                 marginTop: 28, background: 'none', border: '1.5px solid rgba(35,37,58,.13)',
                 borderRadius: 14, cursor: 'pointer', fontSize: 14, fontWeight: 800,
                 color: 'rgba(35,37,58,.5)', padding: '12px 24px',
-              }}>Back to sign in</button>
+              }}>{t('setup.backToSignIn')}</button>
             </div>
           )}
 

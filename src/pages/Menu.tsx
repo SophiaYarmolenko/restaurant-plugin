@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { Category, Dish } from '../types';
+import { useTranslation } from '../i18n';
 
 const inputStyle: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box' as const, height: 46, padding: '0 14px',
@@ -35,6 +36,7 @@ const TAGS = ['Vegan', 'Vegetarian', 'Spicy', 'Bestseller', 'Gluten-free'];
 
 export default function Menu() {
   const { restaurantId } = useRestaurant();
+  const { t } = useTranslation();
   const [categories, setCategories] = useState<Category[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [newCatName, setNewCatName] = useState('');
@@ -57,7 +59,7 @@ export default function Menu() {
     setNewCatName(''); load();
   };
   const deleteCategory = async (id: string) => {
-    if (!restaurantId || !confirm('Delete this category and all its dishes?')) return;
+    if (!restaurantId || !confirm(t('menu.deleteCategory'))) return;
     await api.categories.delete(restaurantId, id); load();
   };
   const openDish = (catId: string, dish?: Dish) => {
@@ -84,7 +86,7 @@ export default function Menu() {
     setDishForm(null); load();
   };
   const deleteDish = async (id: string) => {
-    if (!restaurantId || !confirm('Delete this dish?')) return;
+    if (!restaurantId || !confirm(t('menu.deleteDishConfirm'))) return;
     await api.dishes.delete(restaurantId, id); load();
   };
 
@@ -93,10 +95,10 @@ export default function Menu() {
 
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
-      <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Menu</div>
+      <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('menu.title')}</div>
 
       <div style={{ ...cardStyle, marginTop: 26 }}>
-        <div style={labelStyle}>Categories</div>
+        <div style={labelStyle}>{t('menu.categories')}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
           {categories.map(cat => (
             <div key={cat.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 104px 46px', gap: 10, alignItems: 'center' }}>
@@ -106,15 +108,15 @@ export default function Menu() {
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46,
                 borderRadius: 12, background: '#fff', border: '1.5px solid rgba(35,37,58,.13)',
                 color: '#23253A', fontSize: '13.5px', fontWeight: 800, cursor: 'pointer',
-              }}>Go to <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/></svg></button>
+              }}>{t('menu.goTo')} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="6 13 12 19 18 13"/></svg></button>
               <div onClick={() => deleteCategory(cat.id)} style={deleteBtnStyle}>{deleteIcon}</div>
             </div>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 10, marginTop: 11 }}>
-          <input value={newCatName} onChange={e => setNewCatName(e.target.value)} placeholder="New category name"
+          <input value={newCatName} onChange={e => setNewCatName(e.target.value)} placeholder={t('menu.newCategoryName')}
             onKeyDown={e => e.key === 'Enter' && addCategory()} style={{ ...inputStyle, flex: 1 }} />
-          <button onClick={addCategory} style={addBtnStyle}>{plusIcon} Add category</button>
+          <button onClick={addCategory} style={addBtnStyle}>{plusIcon} {t('menu.addCategory')}</button>
         </div>
       </div>
 
@@ -129,12 +131,12 @@ export default function Menu() {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
                 <div style={{ fontSize: 19, fontWeight: 900 }}>{cat.name}</div>
-                <button onClick={() => openDish(cat.id)} style={addBtnStyle}>{plusIcon} Add dish</button>
+                <button onClick={() => openDish(cat.id)} style={addBtnStyle}>{plusIcon} {t('menu.addDish')}</button>
               </div>
               {catDishes.length === 0 && (
                 <div style={{ border: '1.5px dashed rgba(35,37,58,.16)', borderRadius: 16, padding: '34px 24px', marginTop: 16, textAlign: 'center' as const }}>
-                  <div style={{ fontSize: 15, fontWeight: 900 }}>Nothing in {cat.name} yet</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>Add your first dish and it will appear in the app instantly.</div>
+                  <div style={{ fontSize: 15, fontWeight: 900 }}>{t('menu.nothingInCategory', { name: cat.name })}</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>{t('menu.addFirstDish')}</div>
                 </div>
               )}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(272px,1fr))', gap: 16, marginTop: catDishes.length > 0 ? 16 : 0 }}>
@@ -201,7 +203,7 @@ export default function Menu() {
           }}>
             <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '20px 24px', borderBottom: '1px solid rgba(35,37,58,.08)' }}>
               <div>
-                <div style={{ fontSize: 20, fontWeight: 900 }}>{dishId ? 'Edit dish' : 'New dish'}</div>
+                <div style={{ fontSize: 20, fontWeight: 900 }}>{dishId ? t('menu.editDish') : t('menu.newDish')}</div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 2 }}>{categories.find(c => c.id === f.categoryId)?.name}</div>
               </div>
               <div onClick={() => setDishForm(null)} style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(35,37,58,.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(35,37,58,.5)', cursor: 'pointer' }}>
@@ -212,36 +214,36 @@ export default function Menu() {
               <div style={{ display: 'flex', gap: 16 }}>
                 <div style={{ flex: 'none', width: 132, height: 132, borderRadius: 14, border: '1.5px dashed rgba(35,37,58,.22)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7, background: '#F3E9DC' }}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4574D" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 17V5"/><polyline points="7 10 12 5 17 10"/><path d="M4 17v2h16v-2"/></svg>
-                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#F4574D' }}>Add photo</div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#F4574D' }}>{t('menu.addPhoto')}</div>
                 </div>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 13 }}>
-                  <div><div style={labelStyle}>Name</div><input value={f.name} onChange={e => setF('name', e.target.value)} placeholder="e.g. Syrniki with berry sauce" style={{ ...inputStyle, height: 44 }} /></div>
+                  <div><div style={labelStyle}>{t('menu.name')}</div><input value={f.name} onChange={e => setF('name', e.target.value)} placeholder="e.g. Syrniki with berry sauce" style={{ ...inputStyle, height: 44 }} /></div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
-                      <div style={{ ...labelStyle, marginBottom: 0 }}>Short description</div>
-                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>shown in the menu list</div>
+                      <div style={{ ...labelStyle, marginBottom: 0 }}>{t('menu.shortDescription')}</div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>{t('menu.shownInMenuList')}</div>
                     </div>
-                    <textarea value={f.description} onChange={e => setF('description', e.target.value)} rows={2} placeholder="Briefly describe the dish" style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'none' as const, lineHeight: 1.45, fontWeight: 700 }} />
+                    <textarea value={f.description} onChange={e => setF('description', e.target.value)} rows={2} placeholder={t('menu.brieflyDescribe')} style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'none' as const, lineHeight: 1.45, fontWeight: 700 }} />
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 6 }}>
-                      <div style={{ ...labelStyle, marginBottom: 0 }}>Full description</div>
-                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>shown on the dish page</div>
+                      <div style={{ ...labelStyle, marginBottom: 0 }}>{t('menu.fullDescription')}</div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)' }}>{t('menu.shownOnDishPage')}</div>
                     </div>
-                    <textarea value={f.fullDescription} onChange={e => setF('fullDescription', e.target.value)} rows={4} placeholder="Detailed description with ingredients, preparation..." style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'vertical' as const, lineHeight: 1.45, fontWeight: 700 }} />
+                    <textarea value={f.fullDescription} onChange={e => setF('fullDescription', e.target.value)} rows={4} placeholder={t('menu.detailedDescription')} style={{ ...inputStyle, height: 'auto', padding: '11px 13px', resize: 'vertical' as const, lineHeight: 1.45, fontWeight: 700 }} />
                   </div>
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 13, marginTop: 16 }}>
                 <div>
-                  <div style={labelStyle}>Price</div>
+                  <div style={labelStyle}>{t('menu.price')}</div>
                   <div style={{ display: 'flex', gap: 7 }}>
                     <input value={f.price} onChange={e => setF('price', e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: 0, height: 44, fontWeight: 900 }} />
                     <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 64, height: 44, padding: '0 14px', border: '1.5px solid rgba(35,37,58,.1)', borderRadius: 12, background: 'rgba(35,37,58,.05)', fontSize: 15, fontWeight: 900, color: 'rgba(35,37,58,.5)' }}>PLN</div>
                   </div>
                 </div>
                 <div>
-                  <div style={labelStyle}>Category</div>
+                  <div style={labelStyle}>{t('menu.category')}</div>
                   <div style={{ position: 'relative', minWidth: 0 }}>
                     <div onClick={() => setCatDropdownOpen(!catDropdownOpen)} style={{
                       display: 'flex', alignItems: 'center', gap: 10, height: 44, padding: '0 12px 0 14px',
@@ -251,7 +253,7 @@ export default function Menu() {
                       transition: 'border-color .15s, box-shadow .15s',
                     }}>
                       <div style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800, color: f.categoryId ? '#23253A' : 'rgba(35,37,58,.42)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {categories.find(c => c.id === f.categoryId)?.name || 'Select category'}
+                        {categories.find(c => c.id === f.categoryId)?.name || t('menu.selectCategory')}
                       </div>
                       <div style={{ flexShrink: 0, width: 24, height: 24, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(35,37,58,.5)', transform: catDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform .18s ease' }}>
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>
@@ -277,9 +279,9 @@ export default function Menu() {
                     )}
                   </div>
                 </div>
-                <div><div style={labelStyle}>Calories</div><input value={f.calories} onChange={e => setF('calories', e.target.value)} style={{ ...inputStyle, height: 44 }} /></div>
+                <div><div style={labelStyle}>{t('menu.calories')}</div><input value={f.calories} onChange={e => setF('calories', e.target.value)} style={{ ...inputStyle, height: 44 }} /></div>
                 <div>
-                  <div style={labelStyle}>Weight / volume</div>
+                  <div style={labelStyle}>{t('menu.weightVolume')}</div>
                   <div style={{ display: 'flex', gap: 7 }}>
                     <input value={f.weight} onChange={e => setF('weight', e.target.value)} placeholder="220" style={{ ...inputStyle, flex: 1, height: 44 }} />
                     {['g', 'ml'].map(u => (
@@ -295,7 +297,7 @@ export default function Menu() {
                 </div>
               </div>
               <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid rgba(35,37,58,.08)' }}>
-                <div style={labelStyle}>Labels</div>
+                <div style={labelStyle}>{t('menu.labels')}</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {TAGS.map(t => {
                     const tags = f.tags.split(',').map(s => s.trim().toLowerCase());
@@ -316,8 +318,8 @@ export default function Menu() {
                 </div>
               </div>
               <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid rgba(35,37,58,.08)' }}>
-                <div style={labelStyle}>Allergens</div>
-                <input value={f.allergens} onChange={e => setF('allergens', e.target.value)} placeholder="gluten, dairy, nuts, eggs, soy..." style={inputStyle} />
+                <div style={labelStyle}>{t('menu.allergens')}</div>
+                <input value={f.allergens} onChange={e => setF('allergens', e.target.value)} placeholder={t('menu.allergensPlaceholder')} style={inputStyle} />
               </div>
             </div>
             <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 24px', borderTop: '1px solid rgba(35,37,58,.08)', background: 'rgba(250,241,232,.6)' }}>
@@ -325,17 +327,17 @@ export default function Menu() {
                 display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 18px',
                 borderRadius: 12, background: 'rgba(244,87,77,.09)', border: '1.5px solid rgba(244,87,77,.28)',
                 color: '#F4574D', fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
-              }}>{deleteIcon} Delete dish</button>}
+              }}>{deleteIcon} {t('menu.deleteDish')}</button>}
               <div style={{ flex: 1 }} />
               <button onClick={() => setDishForm(null)} style={{
                 height: 44, padding: '0 18px', borderRadius: 12, background: '#fff',
                 border: '1.5px solid rgba(35,37,58,.13)', fontSize: '14.5px', fontWeight: 800, cursor: 'pointer',
-              }}>Cancel</button>
+              }}>{t('menu.cancel')}</button>
               <button onClick={saveDish} style={{
                 height: 44, padding: '0 22px', borderRadius: 12, background: '#F4574D', color: '#fff',
                 fontSize: '14.5px', fontWeight: 800, border: 'none', cursor: 'pointer',
                 boxShadow: '0 6px 16px rgba(244,87,77,.28)',
-              }}>Save dish</button>
+              }}>{t('menu.saveDish')}</button>
             </div>
           </div>
         </div>

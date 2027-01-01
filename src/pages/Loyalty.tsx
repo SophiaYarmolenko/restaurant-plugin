@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { Milestone, Discount } from '../types';
+import { useTranslation } from '../i18n';
 
 const cardStyle: React.CSSProperties = {
   background: '#fff', borderRadius: 20, padding: 24,
@@ -10,6 +11,7 @@ const cardStyle: React.CSSProperties = {
 
 export default function Loyalty() {
   const { restaurantId } = useRestaurant();
+  const { t } = useTranslation();
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [loyaltyOn, setLoyaltyOn] = useState(true);
@@ -26,7 +28,7 @@ export default function Loyalty() {
   useEffect(() => { load(); }, [restaurantId]);
 
   const remove = async (id: string) => {
-    if (!restaurantId || !confirm('Delete this milestone?')) return;
+    if (!restaurantId || !confirm(t('loyalty.deleteMilestone'))) return;
     await api.loyalty.deleteMilestone(restaurantId, id);
     load();
   };
@@ -49,12 +51,12 @@ export default function Loyalty() {
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
         <div>
-          <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Loyalty</div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>One stamp per scanned visit. Rewards unlock automatically.</div>
+          <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('loyalty.title')}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>{t('loyalty.subtitle')}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ textAlign: 'right' as const }}>
-            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)' }}>{loyaltyOn ? 'Enabled' : 'Disabled'}</div>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)' }}>{loyaltyOn ? t('loyalty.enabled') : t('loyalty.disabled')}</div>
           </div>
           <div onClick={() => setLoyaltyOn(!loyaltyOn)} style={{ cursor: 'pointer' }}>
             <div style={{
@@ -75,7 +77,7 @@ export default function Loyalty() {
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 24, marginTop: 26, alignItems: 'start' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div style={cardStyle}>
-              <div style={{ fontSize: 17, fontWeight: 900 }}>Milestones</div>
+              <div style={{ fontSize: 17, fontWeight: 900 }}>{t('loyalty.milestones')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', marginTop: 18 }}>
                 {sorted.map((m, i) => (
                   <div key={m.id} style={{ display: 'flex', gap: 16 }}>
@@ -86,7 +88,7 @@ export default function Loyalty() {
                         boxShadow: '0 6px 16px rgba(244,87,77,.3)',
                       }}>
                         <div style={{ fontSize: 19, fontWeight: 900, lineHeight: 1 }}>{m.visitNumber}</div>
-                        <div style={{ fontSize: 8, fontWeight: 900, letterSpacing: '.7px', opacity: 0.85 }}>VISIT</div>
+                        <div style={{ fontSize: 8, fontWeight: 900, letterSpacing: '.7px', opacity: 0.85 }}>{t('loyalty.visit')}</div>
                       </div>
                       {i < sorted.length - 1 && (
                         <div style={{ flex: 1, width: 3, background: 'rgba(244,87,77,.15)', margin: '6px 0' }} />
@@ -96,10 +98,10 @@ export default function Loyalty() {
                       <div style={{ background: '#FAF1E8', borderRadius: 16, padding: 16 }}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 78px 34px', gap: 12, alignItems: 'end' }}>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '11.5px', fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 6, whiteSpace: 'nowrap' }}>Reward discount</div>
+                            <div style={{ fontSize: '11.5px', fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 6, whiteSpace: 'nowrap' }}>{t('loyalty.rewardDiscount')}</div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42, padding: '0 12px 0 14px', border: '1.5px solid rgba(35,37,58,.12)', borderRadius: 11, background: '#fff' }}>
                               <div style={{ flex: 1, minWidth: 0, fontSize: '14.5px', fontWeight: 800, color: m.rewardDescription ? '#23253A' : 'rgba(35,37,58,.35)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {m.rewardDescription || 'Select discount...'}
+                                {m.rewardDescription || t('loyalty.selectDiscount')}
                               </div>
                               <div style={{ flex: 'none', width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(35,37,58,.5)' }}>
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9.5 12 15.5 18 9.5" /></svg>
@@ -107,7 +109,7 @@ export default function Loyalty() {
                             </div>
                           </div>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '11.5px', fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 6, whiteSpace: 'nowrap' }}>Visit</div>
+                            <div style={{ fontSize: '11.5px', fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 6, whiteSpace: 'nowrap' }}>{t('loyalty.visitLabel')}</div>
                             <input readOnly value={m.visitNumber} style={{
                               width: '100%', boxSizing: 'border-box' as const, height: 42, padding: '0 11px',
                               border: '1.5px solid rgba(35,37,58,.12)', borderRadius: 11, background: '#fff',
@@ -134,7 +136,7 @@ export default function Loyalty() {
                 color: '#F4574D', fontSize: '14.5px', fontWeight: 800, cursor: 'pointer', transition: 'all .15s',
               }}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                Add milestone
+                {t('loyalty.addMilestone')}
               </div>
             </div>
           </div>
@@ -149,16 +151,16 @@ export default function Loyalty() {
           }}>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20s-7.5-4.9-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 11c-1.8 4.1-9.3 9-9.3 9z" /></svg>
           </div>
-          <div style={{ fontSize: 20, fontWeight: 900, marginTop: 16 }}>Loyalty is off</div>
+          <div style={{ fontSize: 20, fontWeight: 900, marginTop: 16 }}>{t('loyalty.loyaltyOff')}</div>
           <div style={{ fontSize: '14.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 6, maxWidth: 400, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.45 }}>
-            The loyalty card is hidden from guests in the app. Turn it on to start stamping visits and set your milestones.
+            {t('loyalty.offDescription')}
           </div>
           <div onClick={() => setLoyaltyOn(true)} style={{
             display: 'inline-flex', alignItems: 'center', gap: 8, height: 46, padding: '0 22px',
             borderRadius: 13, background: '#F4574D', color: '#fff', fontSize: 15, fontWeight: 800,
             marginTop: 22, boxShadow: '0 6px 16px rgba(244,87,77,.28)', cursor: 'pointer',
           }}>
-            Enable loyalty program
+            {t('loyalty.enableProgram')}
           </div>
         </div>
       )}

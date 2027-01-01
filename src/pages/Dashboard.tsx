@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { AnalyticsDashboard, Discount, Dish } from '../types';
+import { useTranslation } from '../i18n';
 
 const card: React.CSSProperties = {
   background: '#fff', borderRadius: 20, padding: '20px 20px 14px',
@@ -39,6 +40,7 @@ function fmt(n: number): string {
 
 export default function Dashboard() {
   const { restaurantId } = useRestaurant();
+  const { t } = useTranslation();
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsDashboard | null>(null);
@@ -53,16 +55,16 @@ export default function Dashboard() {
   const topDishes = [...dishes].sort((a, b) => b.price - a.price).slice(0, 5);
 
   const metricsData = [
-    { label: 'Profile views', value: analytics ? fmt(analytics.totalProfileViews) : '\u2014', sub: 'Last 30 days' },
-    { label: 'QR scans', value: analytics ? fmt(analytics.totalQrScans) : '\u2014', sub: 'Last 30 days' },
-    { label: 'Menu opens', value: analytics ? fmt(analytics.totalMenuOpens) : '\u2014', sub: 'Last 30 days' },
+    { label: t('dashboard.profileViews'), value: analytics ? fmt(analytics.totalProfileViews) : '\u2014', sub: t('dashboard.last30days') },
+    { label: t('dashboard.qrScans'), value: analytics ? fmt(analytics.totalQrScans) : '\u2014', sub: t('dashboard.last30days') },
+    { label: t('dashboard.menuOpens'), value: analytics ? fmt(analytics.totalMenuOpens) : '\u2014', sub: t('dashboard.last30days') },
   ];
 
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Dashboard</div>
+          <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('dashboard.title')}</div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <Link to="/analytics" style={{
@@ -71,7 +73,7 @@ export default function Dashboard() {
             fontWeight: 800, textDecoration: 'none', cursor: 'pointer',
           }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="20" x2="20" y2="20"/><polyline points="5 15 10 9 14 13 20 5"/></svg>
-            View detailed analytics
+            {t('dashboard.viewAnalytics')}
           </Link>
         </div>
       </div>
@@ -87,11 +89,11 @@ export default function Dashboard() {
           </div>
         ))}
         <div style={card}>
-          <div style={{ fontSize: '12.5px', fontWeight: 800, letterSpacing: '.3px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)' }}>Active discounts</div>
+          <div style={{ fontSize: '12.5px', fontWeight: 800, letterSpacing: '.3px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)' }}>{t('dashboard.activeDiscounts')}</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 9 }}>
             <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-1px', lineHeight: 1, whiteSpace: 'nowrap' }}>{discounts.filter(d => d.active).length}</div>
           </div>
-          <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)', marginTop: 6 }}>Current</div>
+          <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)', marginTop: 6 }}>{t('dashboard.current')}</div>
         </div>
       </div>
 
@@ -99,18 +101,18 @@ export default function Dashboard() {
         <div style={{ minWidth: 0 }}>
           <div style={{ height: 1, background: 'rgba(35,37,58,.12)', marginBottom: 24 }} />
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 18, fontWeight: 900 }}>Discounts</div>
+            <div style={{ fontSize: 18, fontWeight: 900 }}>{t('dashboard.discounts')}</div>
             <Link to="/discounts" style={{
               display: 'flex', alignItems: 'center', height: 36, padding: '0 15px', borderRadius: 11,
               background: '#fff', border: '1.5px solid rgba(35,37,58,.12)', fontSize: '13.5px',
               fontWeight: 800, color: '#F4574D', textDecoration: 'none', transition: 'border-color .15s',
-            }}>Manage all</Link>
+            }}>{t('dashboard.manageAll')}</Link>
           </div>
           <div style={{ display: 'flex', gap: 14, marginTop: 13, overflowX: 'auto', minWidth: 0, paddingBottom: 8 }}>
             {discounts.length === 0 && (
               <div style={{ ...card, flex: 'none', width: 246, padding: '34px 18px', textAlign: 'center' as const }}>
-                <div style={{ fontSize: 15, fontWeight: 900 }}>No discounts yet</div>
-                <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>Create your first offer</div>
+                <div style={{ fontSize: 15, fontWeight: 900 }}>{t('dashboard.noDiscounts')}</div>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 5 }}>{t('dashboard.createFirstOffer')}</div>
               </div>
             )}
             {discounts.map(d => {
@@ -118,7 +120,7 @@ export default function Dashboard() {
               const isActive = d.active;
               const statusFg = isActive ? '#2E7D5B' : 'rgba(35,37,58,.5)';
               const statusBg = isActive ? 'rgba(46,125,91,.14)' : 'rgba(35,37,58,.06)';
-              const statusLabel = isActive ? 'Active' : 'Inactive';
+              const statusLabel = isActive ? t('dashboard.active') : t('dashboard.inactive');
               const window = windowLabel(d);
 
               return (
@@ -147,12 +149,12 @@ export default function Dashboard() {
             <>
               <div style={{ height: 1, background: 'rgba(35,37,58,.12)', marginTop: 24 }} />
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 24 }}>
-                <div style={{ fontSize: 18, fontWeight: 900 }}>Top dishes</div>
+                <div style={{ fontSize: 18, fontWeight: 900 }}>{t('dashboard.topDishes')}</div>
                 <Link to="/menu" style={{
                   display: 'flex', alignItems: 'center', height: 36, padding: '0 15px', borderRadius: 11,
                   background: '#fff', border: '1.5px solid rgba(35,37,58,.12)', fontSize: '13.5px',
                   fontWeight: 800, color: '#F4574D', textDecoration: 'none', transition: 'border-color .15s',
-                }}>View menu</Link>
+                }}>{t('dashboard.viewMenu')}</Link>
               </div>
               <div style={{ background: '#fff', borderRadius: 20, padding: '6px 20px', marginTop: 13, boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)' }}>
                 {topDishes.map(d => (

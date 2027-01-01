@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { AnalyticsDashboard, DailyStat } from '../types';
+import { useTranslation } from '../i18n';
 
 const CORAL  = '#F4574D';
 const BLUE   = '#4285F4';
@@ -191,6 +192,7 @@ function fmt(n: number): string {
 
 export default function Analytics() {
   const { restaurantId } = useRestaurant();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab]   = useState<'overview' | 'discounts' | 'menu' | 'loyalty'>('overview');
   const [dateRange, setDateRange]   = useState<'today' | '7d' | '30d' | 'custom'>('30d');
 
@@ -280,17 +282,17 @@ export default function Analytics() {
   const toggleDisc = (i: number) => setDiscToggles(prev => prev.map((v, j) => j === i ? !v : v));
 
   const ranges: { key: typeof dateRange; label: string; showCaret?: boolean }[] = [
-    { key: 'today',  label: 'Today' },
-    { key: '7d',     label: 'Last 7 days' },
-    { key: '30d',    label: 'Last 30 days' },
-    { key: 'custom', label: 'Custom', showCaret: true },
+    { key: 'today',  label: t('analytics.today') },
+    { key: '7d',     label: t('analytics.last7days') },
+    { key: '30d',    label: t('analytics.last30days') },
+    { key: 'custom', label: t('analytics.custom'), showCaret: true },
   ];
 
   const tabs: { key: typeof activeTab; label: string }[] = [
-    { key: 'overview',   label: 'Overview' },
-    { key: 'discounts',  label: 'Discounts' },
-    { key: 'menu',       label: 'Menu' },
-    { key: 'loyalty',    label: 'Loyalty' },
+    { key: 'overview',   label: t('analytics.overview') },
+    { key: 'discounts',  label: t('analytics.discounts') },
+    { key: 'menu',       label: t('analytics.menu') },
+    { key: 'loyalty',    label: t('analytics.loyalty') },
   ];
 
   const filteredStats = filterStats(dashboard?.dailyStats ?? [], dateRange, appliedFrom, appliedTo);
@@ -326,7 +328,7 @@ export default function Analytics() {
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Analytics</div>
+        <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('analytics.title')}</div>
         <div style={{ position: 'relative', display: 'flex', gap: 8 }}>
           {ranges.map(r => {
             const active = dateRange === r.key;
@@ -362,7 +364,7 @@ export default function Analytics() {
               boxShadow: '0 20px 48px rgba(21,22,34,.2)',
               padding: 18, animation: 'enjIn .14s ease both',
             }}>
-              <div style={{ fontSize: 15.5, fontWeight: 900 }}>Custom range</div>
+              <div style={{ fontSize: 15.5, fontWeight: 900 }}>{t('analytics.customRange')}</div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 14 }}>
                 <div onClick={() => setPickingFrom(true)} style={{
@@ -371,7 +373,7 @@ export default function Analytics() {
                   background: pickingFrom ? 'rgba(244,87,77,.05)' : '#fff',
                   cursor: 'pointer', transition: 'all .15s',
                 }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase', color: pickingFrom ? CORAL : 'rgba(35,37,58,.4)' }}>From</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase', color: pickingFrom ? CORAL : 'rgba(35,37,58,.4)' }}>{t('analytics.from')}</div>
                   <div style={{ fontSize: 14.5, fontWeight: 900, marginTop: 2, color: customFrom ? TEXT : 'rgba(35,37,58,.3)' }}>{formatDateShort(customFrom)}</div>
                 </div>
                 <div style={{ flex: 'none', color: 'rgba(35,37,58,.25)' }}>
@@ -383,14 +385,14 @@ export default function Analytics() {
                   background: !pickingFrom ? 'rgba(244,87,77,.05)' : '#fff',
                   cursor: 'pointer', transition: 'all .15s',
                 }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase', color: !pickingFrom ? CORAL : 'rgba(35,37,58,.4)' }}>To</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase', color: !pickingFrom ? CORAL : 'rgba(35,37,58,.4)' }}>{t('analytics.to')}</div>
                   <div style={{ fontSize: 14.5, fontWeight: 900, marginTop: 2, color: customTo ? TEXT : 'rgba(35,37,58,.3)' }}>{formatDateShort(customTo)}</div>
                 </div>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, fontWeight: 800, color: CORAL, marginTop: 10 }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: CORAL }} />
-                {pickingFrom ? 'Pick a start date' : 'Pick an end date'}
+                {pickingFrom ? t('analytics.pickStartDate') : t('analytics.pickEndDate')}
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16 }}>
@@ -562,7 +564,7 @@ export default function Analytics() {
                   ? `${formatDateShort(customFrom)}  \u2013  ${formatDateShort(customTo)}`
                   : customFrom
                     ? `${formatDateShort(customFrom)}  \u2013  ...`
-                    : 'Select a date range'}
+                    : t('analytics.selectDateRange')}
               </div>
 
               <div style={{ display: 'flex', gap: 9, marginTop: 14 }}>
@@ -574,7 +576,7 @@ export default function Analytics() {
                 }}
                   onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(35,37,58,.3)')}
                   onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(35,37,58,.14)')}
-                >Cancel</div>
+                >{t('analytics.cancel')}</div>
                 <div onClick={applyCustomRange} style={{
                   flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
                   height: 42, borderRadius: 12,
@@ -585,7 +587,7 @@ export default function Analytics() {
                 }}
                   onMouseEnter={e => { if (customFrom && customTo) e.currentTarget.style.background = '#E6483E'; }}
                   onMouseLeave={e => { if (customFrom && customTo) e.currentTarget.style.background = CORAL; }}
-                >Apply</div>
+                >{t('analytics.apply')}</div>
               </div>
             </div>
           )}
@@ -625,9 +627,9 @@ export default function Analytics() {
             <>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(196px,1fr))', gap: 16 }}>
                 {[
-                  { label: 'Restaurant profile views', value: ovTotalProfileViews },
-                  { label: 'Menu views',               value: ovTotalMenuOpens },
-                  { label: 'QR code use',              value: ovTotalQrScans },
+                  { label: t('analytics.profileViews'), value: ovTotalProfileViews },
+                  { label: t('analytics.menuViews'),    value: ovTotalMenuOpens },
+                  { label: t('analytics.qrCodeUse'),    value: ovTotalQrScans },
                 ].map(m => (
                   <div key={m.label} style={{ ...cardStyle, padding: 20 }}>
                     <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.3px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)' }}>{m.label}</div>
@@ -638,18 +640,18 @@ export default function Analytics() {
 
               <div style={{ ...cardStyle, marginTop: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                  <div style={{ fontSize: 17, fontWeight: 900 }}>Profile views &amp; menu opens over time</div>
+                  <div style={{ fontSize: 17, fontWeight: 900 }}>{t('analytics.profileViewsOverTime')}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    <LegendChip name="Profile views" color={CORAL}  active={ovProfile} onClick={() => setOvProfile(v => !v)} />
-                    <LegendChip name="Menu views"    color={BLUE}   active={ovMenu}    onClick={() => setOvMenu(v => !v)} />
-                    <LegendChip name="QR scans"      color={GREEN}  active={ovQr}      onClick={() => setOvQr(v => !v)} />
+                    <LegendChip name={t('analytics.profileViewsLegend')} color={CORAL}  active={ovProfile} onClick={() => setOvProfile(v => !v)} />
+                    <LegendChip name={t('analytics.menuViewsLegend')}    color={BLUE}   active={ovMenu}    onClick={() => setOvMenu(v => !v)} />
+                    <LegendChip name={t('analytics.qrScansLegend')}      color={GREEN}  active={ovQr}      onClick={() => setOvQr(v => !v)} />
                   </div>
                 </div>
                 {ovSeries.length > 0 ? (
                   <LineChart series={ovSeries} labels={xLabels} />
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px 0', color: 'rgba(35,37,58,.35)', fontSize: 14, fontWeight: 700 }}>
-                    No data available for the selected period
+                    {t('analytics.noData')}
                   </div>
                 )}
               </div>
@@ -662,7 +664,7 @@ export default function Analytics() {
         <div style={{ marginTop: 24 }}>
           <div style={cardStyle}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
-              <div style={{ fontSize: 17, fontWeight: 900 }}>QR scans per discount</div>
+              <div style={{ fontSize: 17, fontWeight: 900 }}>{t('analytics.qrScansPerDiscount')}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {discountSeries.map((s, i) => (
                   <LegendChip key={s.name} name={s.name} color={s.color} active={discToggles[i]} onClick={() => toggleDisc(i)} />
@@ -679,8 +681,8 @@ export default function Analytics() {
               fontSize: 11.5, fontWeight: 900, letterSpacing: '.5px',
               textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.4)',
             }}>
-              <div style={{ flex: 1 }}>Discount</div>
-              <div style={{ width: 96, textAlign: 'right' as const }}>Total</div>
+              <div style={{ flex: 1 }}>{t('analytics.discount')}</div>
+              <div style={{ width: 96, textAlign: 'right' as const }}>{t('analytics.total')}</div>
             </div>
             {discountSeries.map((s, i) => (
               <DiscountRow key={s.name} name={s.name} color={s.color} total={s.total}
@@ -694,10 +696,10 @@ export default function Analytics() {
         <div style={{ marginTop: 24 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
             <div style={cardStyle}>
-              <div style={{ fontSize: 17, fontWeight: 900 }}>Most viewed dishes</div>
+              <div style={{ fontSize: 17, fontWeight: 900 }}>{t('analytics.mostViewedDishes')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, paddingBottom: 2 }}>
                 <div style={{ flex: 1 }} />
-                <div style={{ flexShrink: 0, width: 74, textAlign: 'right' as const, fontSize: 11.5, fontWeight: 900, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.4)' }}>Views</div>
+                <div style={{ flexShrink: 0, width: 74, textAlign: 'right' as const, fontSize: 11.5, fontWeight: 900, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.4)' }}>{t('analytics.views')}</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {viewedDishes.map(d => {
@@ -726,10 +728,10 @@ export default function Analytics() {
             </div>
 
             <div style={cardStyle}>
-              <div style={{ fontSize: 17, fontWeight: 900 }}>Most liked dishes</div>
+              <div style={{ fontSize: 17, fontWeight: 900 }}>{t('analytics.mostLikedDishes')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, paddingBottom: 2 }}>
                 <div style={{ flex: 1 }} />
-                <div style={{ flexShrink: 0, width: 74, textAlign: 'right' as const, fontSize: 11.5, fontWeight: 900, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.4)' }}>Likes</div>
+                <div style={{ flexShrink: 0, width: 74, textAlign: 'right' as const, fontSize: 11.5, fontWeight: 900, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.4)' }}>{t('analytics.likes')}</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {likedDishes.map(d => {
@@ -770,9 +772,9 @@ export default function Analytics() {
                 <path d="M12 20s-7.5-4.9-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 11c-1.8 4.1-9.3 9-9.3 9z" />
               </svg>
             </div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: 'rgba(35,37,58,.5)' }}>Coming soon</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: 'rgba(35,37,58,.5)' }}>{t('analytics.comingSoon')}</div>
             <div style={{ fontSize: 14, fontWeight: 700, color: 'rgba(35,37,58,.35)', marginTop: 6 }}>
-              Loyalty program analytics will appear here once the loyalty module is live.
+              {t('analytics.loyaltyComingSoon')}
             </div>
           </div>
         </div>
