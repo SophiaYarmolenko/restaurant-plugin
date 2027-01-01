@@ -8,9 +8,20 @@ export interface Restaurant {
   longitude: number;
   coverPhotoUrl: string | null;
   phone: string | null;
+  website?: string;
+  socialLinks?: string; // JSON string like {"instagram":"url","facebook":"url"}
   loyaltyEnabled: boolean;
   active: boolean;
   createdAt: string;
+}
+
+export interface Holiday {
+  id: string;
+  occasion: string;
+  date: string;
+  openTime?: string;
+  closeTime?: string;
+  closed: boolean;
 }
 
 export interface WorkingHoursEntry {

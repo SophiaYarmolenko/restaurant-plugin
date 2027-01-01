@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
-import { WorkingHoursEntry } from '../types';
+import { WorkingHoursEntry, Holiday } from '../types';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -12,7 +12,7 @@ const RESTAURANT_TYPES = ['Pizzeria', 'Café', 'Sushi', 'Bar', 'Breakfast', 'Bis
 interface ContactRow { id: number; kind: string; value: string; }
 interface SocialRow { id: number; platform: string; url: string; }
 interface TypeRow { id: number; value: string; }
-interface HolidayRow { id: number; label: string; date: string; open: string; close: string; closed: boolean; }
+interface HolidayRow { id: number; serverId?: string; label: string; date: string; open: string; close: string; closed: boolean; }
 
 const inputStyle: React.CSSProperties = {
   width: '100%', boxSizing: 'border-box' as const, height: 46, padding: '0 14px',
@@ -258,11 +258,44 @@ export default function Profile() {
           setNextTypeId(types.length + 1);
         }
       }
+      // Load website from restaurant
+      setWebsite(restaurant.website || '');
+      // Load social links from restaurant (parse JSON string)
+      if (restaurant.socialLinks) {
+        try {
+          const parsed = JSON.parse(restaurant.socialLinks) as Record<string, string>;
+          const rows: SocialRow[] = Object.entries(parsed).map(([platform, url], i) => ({
+            id: i + 1,
+            platform: platform.charAt(0).toUpperCase() + platform.slice(1),
+            url,
+          }));
+          setSocials(rows);
+          setNextSocialId(rows.length + 1);
+        } catch {
+          // ignore malformed JSON
+        }
+      }
     }
     if (restaurantId) {
       api.restaurants.getHours(restaurantId).then(h => {
         if (h.length > 0) setHours(h.map(entry => ({ ...entry, closed: false })));
       });
+      // Load holidays from API
+      api.holidays.list(restaurantId).then(serverHolidays => {
+        if (serverHolidays.length > 0) {
+          const rows: HolidayRow[] = serverHolidays.map((h, i) => ({
+            id: i + 1,
+            serverId: h.id,
+            label: h.occasion,
+            date: h.date,
+            open: h.openTime || '09:00',
+            close: h.closeTime || '22:00',
+            closed: h.closed,
+          }));
+          setHolidays(rows);
+          setNextHolidayId(rows.length + 1);
+        }
+      }).catch(() => { /* ignore load errors */ });
     }
   }, [restaurant, restaurantId]);
 
@@ -276,6 +309,14 @@ export default function Profile() {
     const phoneContact = contacts.find(c => c.kind === 'Phone');
     // Compose type from typeRows
     const composedType = typeRows.map(t => t.value).filter(Boolean).join(', ');
+    // Serialize social rows to JSON string
+    const socialLinksObj: Record<string, string> = {};
+    socials.forEach(s => {
+      if (s.platform && s.url) {
+        socialLinksObj[s.platform.toLowerCase()] = s.url;
+      }
+    });
+    const socialLinksJson = Object.keys(socialLinksObj).length > 0 ? JSON.stringify(socialLinksObj) : undefined;
     try {
       await api.restaurants.update(restaurantId, {
         name: form.name,
@@ -283,6 +324,8 @@ export default function Profile() {
         address: composedAddress,
         phone: phoneContact?.value || form.phone,
         loyaltyEnabled: form.loyaltyEnabled,
+        website: website || undefined,
+        socialLinks: socialLinksJson,
       });
       await refresh();
       showMsg('Profile saved');
@@ -356,16 +399,71 @@ export default function Profile() {
   const updateTypeRow = (id: number, value: string) =>
     setTypeRows(typeRows.map(t => t.id === id ? { ...t, value } : t));
 
-  // Holiday rows
-  const addHoliday = () => {
-    setHolidays([...holidays, { id: nextHolidayId, label: '', date: '', open: '09:00', close: '22:00', closed: false }]);
+  // Holiday rows — wired to backend API
+  const addHoliday = async () => {
+    if (!restaurantId) return;
+    const newRow: HolidayRow = { id: nextHolidayId, label: '', date: '', open: '09:00', close: '22:00', closed: false };
+    setHolidays([...holidays, newRow]);
     setNextHolidayId(nextHolidayId + 1);
+    try {
+      const created = await api.holidays.create(restaurantId, {
+        occasion: '',
+        date: '',
+        openTime: '09:00',
+        closeTime: '22:00',
+        closed: false,
+      });
+      setHolidays(prev => prev.map(h => h.id === newRow.id ? { ...h, serverId: created.id } : h));
+    } catch (e: unknown) { showMsg(e instanceof Error ? e.message : 'Failed to create holiday'); }
   };
-  const removeHoliday = (id: number) => setHolidays(holidays.filter(h => h.id !== id));
-  const updateHoliday = (id: number, field: keyof HolidayRow, val: string | boolean) =>
-    setHolidays(holidays.map(h => h.id === id ? { ...h, [field]: val } : h));
-  const toggleHolidayClosed = (id: number) =>
-    setHolidays(holidays.map(h => h.id === id ? { ...h, closed: !h.closed } : h));
+
+  const removeHoliday = async (id: number) => {
+    if (!restaurantId) return;
+    const row = holidays.find(h => h.id === id);
+    setHolidays(holidays.filter(h => h.id !== id));
+    if (row?.serverId) {
+      try {
+        await api.holidays.delete(restaurantId, row.serverId);
+        showMsg('Holiday deleted');
+      } catch (e: unknown) { showMsg(e instanceof Error ? e.message : 'Failed to delete holiday'); }
+    }
+  };
+
+  const updateHoliday = async (id: number, field: keyof HolidayRow, val: string | boolean) => {
+    if (!restaurantId) return;
+    const updated = holidays.map(h => h.id === id ? { ...h, [field]: val } : h);
+    setHolidays(updated);
+    const row = updated.find(h => h.id === id);
+    if (row?.serverId) {
+      try {
+        await api.holidays.update(restaurantId, row.serverId, {
+          occasion: row.label,
+          date: row.date,
+          openTime: row.closed ? undefined : row.open,
+          closeTime: row.closed ? undefined : row.close,
+          closed: row.closed,
+        });
+      } catch (e: unknown) { showMsg(e instanceof Error ? e.message : 'Failed to update holiday'); }
+    }
+  };
+
+  const toggleHolidayClosed = async (id: number) => {
+    if (!restaurantId) return;
+    const updated = holidays.map(h => h.id === id ? { ...h, closed: !h.closed } : h);
+    setHolidays(updated);
+    const row = updated.find(h => h.id === id);
+    if (row?.serverId) {
+      try {
+        await api.holidays.update(restaurantId, row.serverId, {
+          occasion: row.label,
+          date: row.date,
+          openTime: row.closed ? undefined : row.open,
+          closeTime: row.closed ? undefined : row.close,
+          closed: row.closed,
+        });
+      } catch (e: unknown) { showMsg(e instanceof Error ? e.message : 'Failed to update holiday'); }
+    }
+  };
 
   // Reposition modal
   const zoomScale = zoom / 100;

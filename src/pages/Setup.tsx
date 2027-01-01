@@ -92,11 +92,6 @@ export default function Setup() {
     window.location.href = getGoogleSignInUrl();
   };
 
-  const handleMockSignIn = () => {
-    setStep('email-input');
-    setError('');
-  };
-
   const handleEmailContinue = async () => {
     if (!email.trim() || !email.includes('@')) {
       setError('Please enter a valid email address.');

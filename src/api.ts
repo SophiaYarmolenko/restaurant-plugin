@@ -1,4 +1,4 @@
-import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult, OperatorStatus, OperatorRegistration, AnalyticsDashboard } from './types';
+import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult, OperatorStatus, OperatorRegistration, AnalyticsDashboard, Holiday } from './types';
 
 const API = import.meta.env.VITE_API_URL || '';
 
@@ -48,6 +48,15 @@ export const api = {
       request<WorkingHoursEntry[]>(`/restaurants/${id}/working-hours`, {
         method: 'PUT', body: JSON.stringify({ hours }),
       }),
+  },
+  holidays: {
+    list: (rid: string) => request<Holiday[]>(`/restaurants/${rid}/holidays`),
+    create: (rid: string, data: Omit<Holiday, 'id'>) =>
+      request<Holiday>(`/restaurants/${rid}/holidays`, { method: 'POST', body: JSON.stringify(data) }),
+    update: (rid: string, hid: string, data: Omit<Holiday, 'id'>) =>
+      request<Holiday>(`/restaurants/${rid}/holidays/${hid}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (rid: string, hid: string) =>
+      request<void>(`/restaurants/${rid}/holidays/${hid}`, { method: 'DELETE' }),
   },
   categories: {
     list: (rid: string) => request<Category[]>(`/restaurants/${rid}/categories`),
