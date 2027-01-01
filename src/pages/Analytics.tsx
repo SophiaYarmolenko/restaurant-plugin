@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRestaurant } from '../context/RestaurantContext';
+import { api } from '../api';
+import { AnalyticsDashboard, DailyStat } from '../types';
 
 /* ------------------------------------------------------------------ */
 /*  Colour palette                                                     */
@@ -31,48 +34,46 @@ function buildPath(points: number[], maxVal: number): string {
 /* ------------------------------------------------------------------ */
 /*  X-axis label generators                                            */
 /* ------------------------------------------------------------------ */
-function labelsFor(range: string): string[] {
+function labelsFromStats(stats: DailyStat[]): string[] {
+  if (stats.length === 0) return [];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return stats.map((s, i) => {
+    const d = new Date(s.date + 'T00:00:00');
+    const day = d.getDate();
+    // For short series show every label; for longer ones thin them out
+    if (stats.length <= 7) return `${months[d.getMonth()]} ${day}`;
+    if (stats.length <= 14) return i % 2 === 0 ? String(day) : '';
+    // 30-day scale: show 1st, every 5th, and last
+    if (i === 0 || i === stats.length - 1 || (day % 5 === 0)) return String(day);
+    return '';
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/*  Filter dailyStats by selected date range                           */
+/* ------------------------------------------------------------------ */
+function filterStats(stats: DailyStat[], range: string): DailyStat[] {
+  if (!stats.length) return stats;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
   if (range === 'today') {
-    return ['09','10','11','12','13','14','15','16','17','18','19','20'];
+    const todayStr = today.toISOString().slice(0, 10);
+    return stats.filter(s => s.date === todayStr);
   }
-  if (range === '7d') return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  if (range === '7d') {
+    const from = new Date(today);
+    from.setDate(from.getDate() - 6);
+    const fromStr = from.toISOString().slice(0, 10);
+    return stats.filter(s => s.date >= fromStr);
+  }
   if (range === '30d') {
-    const out: string[] = [];
-    for (let i = 1; i <= 30; i++) out.push(i % 5 === 0 || i === 1 ? String(i) : '');
-    return out;
+    const from = new Date(today);
+    from.setDate(from.getDate() - 29);
+    const fromStr = from.toISOString().slice(0, 10);
+    return stats.filter(s => s.date >= fromStr);
   }
-  // custom uses same 30-day format
-  const out: string[] = [];
-  for (let i = 1; i <= 30; i++) out.push(i % 5 === 0 || i === 1 ? String(i) : '');
-  return out;
-}
-
-/* ------------------------------------------------------------------ */
-/*  Mock data – Overview                                               */
-/* ------------------------------------------------------------------ */
-function series(seed: number, base: number, amp: number, n: number): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const v = base + Math.sin((i + seed) * 1.07) * amp * 0.62
-      + Math.cos((i * 0.7 + seed * 1.9)) * amp * 0.34
-      + ((i * 17 + seed * 29) % 13) / 13 * amp * 0.4
-      + i * amp * 0.035;
-    out.push(Math.max(1, Math.round(v)));
-  }
-  return out;
-}
-
-function mockForRange(range: string) {
-  const n = range === 'today' ? 12 : range === '7d' ? 7 : 30;
-  const profilePts = series(1, range === 'today' ? 40 : range === '7d' ? 250 : 270, range === 'today' ? 15 : 60, n);
-  const menuPts = series(3, range === 'today' ? 20 : range === '7d' ? 140 : 150, range === 'today' ? 8 : 40, n);
-  const qrPts = series(5, range === 'today' ? 3 : range === '7d' ? 4 : 4, range === 'today' ? 2 : 3, n);
-  return {
-    profileViews: profilePts.reduce((a, b) => a + b, 0),
-    menuViews: menuPts.reduce((a, b) => a + b, 0),
-    qrUse: qrPts.reduce((a, b) => a + b, 0),
-    profilePts, menuPts, qrPts,
-  };
+  // 'custom' – return all stats from the API
+  return stats;
 }
 
 /* ------------------------------------------------------------------ */
@@ -138,8 +139,8 @@ function LineChart({ series, labels }: {
         ))}
       </svg>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10 }}>
-        {labels.map((l) => (
-          <div key={l} style={{ flex: 1, textAlign: 'center', fontSize: 11.5, fontWeight: 800, color: 'rgba(35,37,58,.4)' }}>{l}</div>
+        {labels.map((l, i) => (
+          <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 11.5, fontWeight: 800, color: 'rgba(35,37,58,.4)' }}>{l}</div>
         ))}
       </div>
     </div>
@@ -183,8 +184,24 @@ function fmt(n: number): string {
 /*  Main Analytics component                                           */
 /* ------------------------------------------------------------------ */
 export default function Analytics() {
+  const { restaurantId } = useRestaurant();
   const [activeTab, setActiveTab]   = useState<'overview' | 'discounts' | 'menu' | 'loyalty'>('overview');
   const [dateRange, setDateRange]   = useState<'today' | '7d' | '30d' | 'custom'>('30d');
+
+  /* ---- real analytics data ---- */
+  const [dashboard, setDashboard] = useState<AnalyticsDashboard | null>(null);
+  const [loading, setLoading]     = useState(true);
+
+  useEffect(() => {
+    if (!restaurantId) { setLoading(false); return; }
+    let cancelled = false;
+    setLoading(true);
+    api.analytics.dashboard(restaurantId)
+      .then(data => { if (!cancelled) setDashboard(data); })
+      .catch(() => { if (!cancelled) setDashboard(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [restaurantId]);
 
   /* Overview legend toggles */
   const [ovProfile, setOvProfile] = useState(true);
@@ -211,14 +228,26 @@ export default function Analytics() {
     { key: 'loyalty',    label: 'Loyalty' },
   ];
 
-  /* ---- overview data ---- */
-  const ov = mockForRange(dateRange);
-  const ovMax = Math.max(...ov.profilePts, ...ov.menuPts, ...ov.qrPts, 1);
-  const ovSeries: { path: string; color: string; width: number; opacity: number }[] = [
-    { path: buildPath(ov.profilePts, ovMax), color: CORAL,  width: ovProfile ? 2.5 : 2.5, opacity: ovProfile ? 1 : 0.15 },
-    { path: buildPath(ov.menuPts,    ovMax), color: BLUE,   width: ovMenu    ? 2.5 : 2.5, opacity: ovMenu    ? 1 : 0.15 },
-    { path: buildPath(ov.qrPts,      ovMax), color: GREEN,  width: ovQr      ? 2.5 : 2.5, opacity: ovQr      ? 1 : 0.15 },
-  ];
+  /* ---- overview data (from real API, filtered by date range) ---- */
+  const filteredStats = filterStats(dashboard?.dailyStats ?? [], dateRange);
+  const profilePts = filteredStats.map(s => s.profileViews);
+  const menuPts    = filteredStats.map(s => s.menuOpens);
+  const qrPts      = filteredStats.map(s => s.qrScans);
+
+  const ovTotalProfileViews = filteredStats.reduce((sum, s) => sum + s.profileViews, 0);
+  const ovTotalMenuOpens    = filteredStats.reduce((sum, s) => sum + s.menuOpens, 0);
+  const ovTotalQrScans      = filteredStats.reduce((sum, s) => sum + s.qrScans, 0);
+
+  const ovMax = Math.max(...profilePts, ...menuPts, ...qrPts, 1);
+  const ovSeries: { path: string; color: string; width: number; opacity: number }[] = filteredStats.length >= 2
+    ? [
+        { path: buildPath(profilePts, ovMax), color: CORAL,  width: 2.5, opacity: ovProfile ? 1 : 0.15 },
+        { path: buildPath(menuPts,    ovMax), color: BLUE,   width: 2.5, opacity: ovMenu    ? 1 : 0.15 },
+        { path: buildPath(qrPts,      ovMax), color: GREEN,  width: 2.5, opacity: ovQr      ? 1 : 0.15 },
+      ]
+    : [];
+
+  const xLabels = labelsFromStats(filteredStats);
 
   /* ---- discount data ---- */
   const discMax = Math.max(...([] as number[]).concat(...discountSeries.map(s => s.pts)), 1);
@@ -228,8 +257,6 @@ export default function Analytics() {
     width: 2.5,
     opacity: discToggles[i] ? 1 : 0.15,
   }));
-
-  const xLabels = labelsFor(dateRange);
 
   /* ---- discount chart x-labels (always 30 day scale) ---- */
   const discLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
@@ -290,32 +317,50 @@ export default function Analytics() {
       {/* ============================================================ */}
       {activeTab === 'overview' && (
         <div style={{ marginTop: 24 }}>
-          {/* Metric cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(196px,1fr))', gap: 16 }}>
-            {[
-              { label: 'Restaurant profile views', value: ov.profileViews },
-              { label: 'Menu views',               value: ov.menuViews },
-              { label: 'QR code use',              value: ov.qrUse },
-            ].map(m => (
-              <div key={m.label} style={{ ...cardStyle, padding: 20 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.3px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)' }}>{m.label}</div>
-                <div style={{ fontSize: 34, fontWeight: 900, letterSpacing: '-1.1px', marginTop: 8 }}>{fmt(m.value)}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Profile views & menu opens chart */}
-          <div style={{ ...cardStyle, marginTop: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-              <div style={{ fontSize: 17, fontWeight: 900 }}>Profile views &amp; menu opens over time</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <LegendChip name="Profile views" color={CORAL}  active={ovProfile} onClick={() => setOvProfile(v => !v)} />
-                <LegendChip name="Menu views"    color={BLUE}   active={ovMenu}    onClick={() => setOvMenu(v => !v)} />
-                <LegendChip name="QR scans"      color={GREEN}  active={ovQr}      onClick={() => setOvQr(v => !v)} />
-              </div>
+          {loading ? (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 64 }}>
+              <svg width="32" height="32" viewBox="0 0 24 24" style={{ animation: 'spin 1s linear infinite' }}>
+                <circle cx="12" cy="12" r="10" fill="none" stroke="rgba(35,37,58,.15)" strokeWidth="3" />
+                <path d="M12 2a10 10 0 0 1 10 10" fill="none" stroke={CORAL} strokeWidth="3" strokeLinecap="round" />
+              </svg>
+              <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
             </div>
-            <LineChart series={ovSeries} labels={xLabels} />
-          </div>
+          ) : (
+            <>
+              {/* Metric cards */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(196px,1fr))', gap: 16 }}>
+                {[
+                  { label: 'Restaurant profile views', value: ovTotalProfileViews },
+                  { label: 'Menu views',               value: ovTotalMenuOpens },
+                  { label: 'QR code use',              value: ovTotalQrScans },
+                ].map(m => (
+                  <div key={m.label} style={{ ...cardStyle, padding: 20 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '.3px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)' }}>{m.label}</div>
+                    <div style={{ fontSize: 34, fontWeight: 900, letterSpacing: '-1.1px', marginTop: 8 }}>{fmt(m.value)}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Profile views & menu opens chart */}
+              <div style={{ ...cardStyle, marginTop: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                  <div style={{ fontSize: 17, fontWeight: 900 }}>Profile views &amp; menu opens over time</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <LegendChip name="Profile views" color={CORAL}  active={ovProfile} onClick={() => setOvProfile(v => !v)} />
+                    <LegendChip name="Menu views"    color={BLUE}   active={ovMenu}    onClick={() => setOvMenu(v => !v)} />
+                    <LegendChip name="QR scans"      color={GREEN}  active={ovQr}      onClick={() => setOvQr(v => !v)} />
+                  </div>
+                </div>
+                {ovSeries.length > 0 ? (
+                  <LineChart series={ovSeries} labels={xLabels} />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px 0', color: 'rgba(35,37,58,.35)', fontSize: 14, fontWeight: 700 }}>
+                    No data available for the selected period
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 

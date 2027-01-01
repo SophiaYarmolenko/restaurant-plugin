@@ -1,4 +1,4 @@
-import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult, OperatorStatus, OperatorRegistration } from './types';
+import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, ScanResult, OperatorStatus, OperatorRegistration, AnalyticsDashboard } from './types';
 
 const API = import.meta.env.VITE_API_URL || '';
 
@@ -79,5 +79,9 @@ export const api = {
       request<void>(`/restaurants/${rid}/loyalty/milestones/${mid}`, { method: 'DELETE' }),
     scan: (rid: string, qrPayload: string) =>
       request<ScanResult>(`/restaurants/${rid}/visits/scan`, { method: 'POST', body: JSON.stringify({ qrPayload }) }),
+  },
+  analytics: {
+    dashboard: (rid: string) =>
+      request<AnalyticsDashboard>('/restaurants/' + rid + '/analytics'),
   },
 };

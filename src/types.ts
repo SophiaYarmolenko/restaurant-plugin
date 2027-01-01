@@ -91,3 +91,17 @@ export interface OperatorRegistration {
   phone: string;
   email: string;
 }
+
+export interface DailyStat {
+  date: string;
+  profileViews: number;
+  menuOpens: number;
+  qrScans: number;
+}
+
+export interface AnalyticsDashboard {
+  totalProfileViews: number;
+  totalMenuOpens: number;
+  totalQrScans: number;
+  dailyStats: DailyStat[];
+}
