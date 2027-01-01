@@ -153,7 +153,7 @@ export default function Setup() {
         flex: '0 0 38%', minWidth: 0,
         background: 'linear-gradient(150deg,#F4574D,#F7906B)',
         padding: '48px 40px', display: 'flex', flexDirection: 'column',
-        justifyContent: 'flex-start', gap: 40,
+        justifyContent: 'center', gap: 40,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ background: '#fff', borderRadius: 14, padding: '9px 14px', boxShadow: '0 6px 18px rgba(35,37,58,.18)' }}>
