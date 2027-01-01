@@ -2,9 +2,16 @@ import { Restaurant, WorkingHoursEntry, Category, Dish, Discount, Milestone, Sca
 
 const API = import.meta.env.VITE_API_URL || '';
 
+function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const token = localStorage.getItem('enjoys_id_token');
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API}/api/v1/admin${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     ...options,
   });
   if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
@@ -32,7 +39,7 @@ export const operatorApi = {
 export const api = {
   restaurants: {
     get: (id: string) => request<Restaurant>(`/restaurants/${id}`),
-    create: (data: Partial<Restaurant> & { cognitoSub: string; latitude: number; longitude: number }) =>
+    create: (data: Partial<Restaurant> & { latitude: number; longitude: number }) =>
       request<Restaurant>('/restaurants', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: string, data: Record<string, unknown>) =>
       request<Restaurant>(`/restaurants/${id}`, { method: 'PUT', body: JSON.stringify(data) }),

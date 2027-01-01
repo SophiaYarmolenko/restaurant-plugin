@@ -27,6 +27,7 @@ export function RestaurantProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     localStorage.removeItem('restaurantId');
+    localStorage.removeItem('enjoys_id_token');
     setId(null);
     setRestaurant(null);
   };

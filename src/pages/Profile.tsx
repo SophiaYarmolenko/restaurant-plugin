@@ -292,8 +292,11 @@ export default function Profile() {
       const formData = new FormData();
       formData.append('file', file);
       const API = import.meta.env.VITE_API_URL || '';
+      const token = localStorage.getItem('enjoys_id_token');
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
       const res = await fetch(`${API}/api/v1/admin/restaurants/${restaurantId}/cover-photo`, {
-        method: 'POST', body: formData,
+        method: 'POST', body: formData, headers,
       });
       if (!res.ok) throw new Error('Upload failed');
       const data = await res.json();

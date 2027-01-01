@@ -30,6 +30,9 @@ export async function exchangeCodeForTokens(code: string): Promise<{ email: stri
   if (!res.ok) throw new Error('Token exchange failed');
   const data = await res.json();
 
+  // Store the id_token for authenticated API calls
+  localStorage.setItem('enjoys_id_token', data.id_token);
+
   // Decode JWT payload to get email (no verification needed — Cognito issued it)
   const payload = JSON.parse(atob(data.id_token.split('.')[1]));
   return { email: payload.email, idToken: data.id_token };
