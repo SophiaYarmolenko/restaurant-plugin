@@ -149,7 +149,7 @@ export default function Setup() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ background: '#fff', borderRadius: 14, padding: '9px 14px', boxShadow: '0 6px 18px rgba(35,37,58,.18)' }}>
-            <img src="/enjoy_logo.png" alt="enjoy's" style={{ height: 28, display: 'block' }} />
+            <img src="/enjoy_logo.png" alt="enjoy's" style={{ height: 48, display: 'block', objectFit: 'contain' }} />
           </div>
           <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: '1.6px', color: '#fff', background: 'rgba(255,255,255,.22)', padding: '6px 11px', borderRadius: 99 }}>BUSINESS</div>
         </div>

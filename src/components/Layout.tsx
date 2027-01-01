@@ -49,7 +49,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             overflow: 'hidden',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <img src="/enjoy_logo.png" alt="enjoy's" style={{ height: 32, display: 'block', filter: 'brightness(0) invert(1)' }} />
+              <img src="/enjoy_logo.png" alt="enjoy's" style={{ height: 36, display: 'block', filter: 'brightness(0) invert(1)' }} />
               <div style={{ fontSize: 9, fontWeight: 900, letterSpacing: '1.3px', color: 'rgba(255,255,255,.5)', whiteSpace: 'nowrap' }}>
                 BUSINESS
               </div>
