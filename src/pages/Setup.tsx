@@ -175,43 +175,21 @@ export default function Setup() {
             <>
               <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Welcome</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 6, lineHeight: 1.45 }}>
-                Sign in to manage your restaurant on Enjoy's.
+                Manage your restaurant on Enjoy's.
               </div>
-              <button onClick={handleGoogleSignIn} style={{ ...btnGoogle, marginTop: 28 }}>
-                <GoogleIcon />
-                Sign in with Google
+              <button onClick={handleGoogleSignIn} style={{ ...btnPrimary, marginTop: 28 }}>
+                Log in
+                <ChevronRight />
               </button>
-              <div style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.35)', marginTop: 16 }}>
-                We'll check if your restaurant is already registered.
-              </div>
-
+              <button onClick={handleGoogleSignIn} style={{ ...btnGoogle, marginTop: 12 }}>
+                <GoogleIcon />
+                Sign up with Google
+              </button>
             </>
           )}
 
           {step === 'email-input' && (
             <>
-              <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Sign in</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 6, lineHeight: 1.45 }}>
-                Enter your email to continue.
-              </div>
-              <div style={{
-                marginTop: 12, padding: '10px 14px', borderRadius: 12,
-                background: 'rgba(66,133,244,.07)', border: '1px solid rgba(66,133,244,.18)',
-                fontSize: 13, fontWeight: 700, color: 'rgba(35,37,58,.55)',
-              }}>
-                This simulates Google sign-in. A real Google OAuth flow will replace this input.
-              </div>
-              <div style={{ marginTop: 20 }}>
-                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, marginBottom: 7 }}>Email</div>
-                <input
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  type="email"
-                  style={inputStyle}
-                  onKeyDown={e => e.key === 'Enter' && handleEmailContinue()}
-                />
-              </div>
               <button onClick={handleEmailContinue} style={{ ...btnPrimary, marginTop: 20 }}>
                 Continue
                 <ChevronRight />
