@@ -159,7 +159,7 @@ export default function Setup() {
           <div style={{ background: '#fff', borderRadius: 14, padding: '9px 14px', boxShadow: '0 6px 18px rgba(35,37,58,.18)' }}>
             <img src="/enjoy_logo.png" alt="enjoy's" style={{ height: 30, display: 'block' }} />
           </div>
-          <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: '1.6px', color: '#fff', background: 'rgba(255,255,255,.22)', padding: '6px 11px', borderRadius: 99 }}>BUSINESS</div>
+          <div style={{ fontSize: 14, fontWeight: 900, letterSpacing: '2px', color: '#fff', background: 'rgba(255,255,255,.22)', padding: '8px 16px', borderRadius: 99 }}>BUSINESS</div>
         </div>
         <div style={{ maxWidth: 420 }}>
           <div style={{ fontSize: 36, fontWeight: 900, color: '#fff', lineHeight: 1.06, letterSpacing: '-1px' }}>{t('setup.heroTitle')}</div>
