@@ -7,7 +7,7 @@ on:
 
 env:
   AWS_REGION: eu-west-1
-  S3_BUCKET: admin.enjoys-restaurant.com
+  S3_BUCKET: enjoys-admin-prod
 
 jobs:
   deploy:
