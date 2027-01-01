@@ -65,20 +65,16 @@ export default function Discounts() {
   const [form, setForm] = useState<typeof EMPTY | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
 
-  /* Search & filter */
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
 
-  /* Modal item search */
   const [itemQuery, setItemQuery] = useState('');
   const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
 
-  /* Dropdown state */
   const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
 
-  /* Confirmation dialog */
   const [confirmDialog, setConfirmDialog] = useState<{ discountId: string } | null>(null);
 
   const load = async () => {
@@ -151,7 +147,6 @@ export default function Discounts() {
   const removeTimeSlot = (index: number) => { if (!form) return; const next = form.timeSlots.filter((_, i) => i !== index); setForm({ ...form, timeSlots: next.length > 0 ? next : [{ from: '', to: '' }] }); };
   const updateTimeSlot = (index: number, field: 'from' | 'to', value: string) => { if (!form) return; const next = form.timeSlots.map((s, i) => i === index ? { ...s, [field]: value } : s); setForm({ ...form, timeSlots: next }); };
 
-  /* Filtered discounts */
   const activeCount = discounts.filter(d => d.active).length;
   const inactiveCount = discounts.filter(d => !d.active).length;
 
@@ -166,7 +161,6 @@ export default function Discounts() {
     return list;
   }, [discounts, filterTab, searchQuery]);
 
-  /* Category tree for the modal item picker */
   const menuTree = useMemo(() => {
     const q = itemQuery.toLowerCase();
     return categories
@@ -190,7 +184,6 @@ export default function Discounts() {
 
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
-      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
         <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Discounts</div>
         <div
@@ -207,9 +200,7 @@ export default function Discounts() {
         </div>
       </div>
 
-      {/* Search + Filter pills */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 22 }}>
-        {/* Search bar */}
         <div style={{
           display: 'flex', alignItems: 'center', gap: 9, height: 38, padding: '0 14px',
           borderRadius: 99, background: '#fff',
@@ -243,7 +234,6 @@ export default function Discounts() {
           )}
         </div>
 
-        {/* Filter pills */}
         {([
           { key: 'all' as FilterTab, label: 'All', count: discounts.length },
           { key: 'active' as FilterTab, label: 'Active', count: activeCount },
@@ -273,7 +263,6 @@ export default function Discounts() {
         })}
       </div>
 
-      {/* Empty state */}
       {filteredDiscounts.length === 0 && !f && (
         <div style={{
           background: '#fff', borderRadius: 20, border: '1.5px dashed rgba(35,37,58,.16)',
@@ -302,7 +291,6 @@ export default function Discounts() {
         </div>
       )}
 
-      {/* Discount cards grid */}
       {filteredDiscounts.length > 0 && (
         <div style={{
           display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
@@ -324,7 +312,6 @@ export default function Discounts() {
                   transform: isHovered ? 'translateY(-3px)' : 'none',
                 }}
               >
-                {/* Badge + Status */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{
                     fontSize: 19, fontWeight: 900, color: '#fff',
@@ -339,10 +326,8 @@ export default function Discounts() {
                   }}>{d.active ? 'Active' : 'Inactive'}</div>
                 </div>
 
-                {/* Name */}
                 <div style={{ fontSize: '17.5px', fontWeight: 900, marginTop: 15, lineHeight: 1.2 }}>{d.name}</div>
 
-                {/* Description */}
                 {d.description && (
                   <div style={{
                     fontSize: '13.5px', fontWeight: 600, color: 'rgba(35,37,58,.55)',
@@ -350,7 +335,6 @@ export default function Discounts() {
                   }}>{d.description}</div>
                 )}
 
-                {/* Clock + window */}
                 <div style={{
                   display: 'flex', alignItems: 'center', gap: 8,
                   fontSize: 13, fontWeight: 800, color: 'rgba(35,37,58,.5)', marginTop: 13,
@@ -359,7 +343,6 @@ export default function Discounts() {
                   {windowLabel(d)}
                 </div>
 
-                {/* Footer: QR icon + scans + items */}
                 <div style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(35,37,58,.07)',
@@ -378,19 +361,16 @@ export default function Discounts() {
         </div>
       )}
 
-      {/* Modal editor */}
       {f && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 70,
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32,
         }}>
-          {/* Overlay */}
           <div
             onClick={() => setForm(null)}
             style={{ position: 'absolute', inset: 0, background: 'rgba(21,22,34,.5)' }}
           />
 
-          {/* Modal card */}
           <div style={{
             position: 'relative', width: 'min(900px, 94vw)',
             maxHeight: 'calc(100vh - 64px)', background: '#FAF1E8', borderRadius: 24,
@@ -398,7 +378,6 @@ export default function Discounts() {
             display: 'flex', flexDirection: 'column',
             animation: 'enjPop .22s cubic-bezier(.2,1.2,.4,1) both',
           }}>
-            {/* Modal header */}
             <div style={{
               flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               gap: 14, padding: '20px 24px', borderBottom: '1px solid rgba(35,37,58,.08)',
@@ -416,11 +395,9 @@ export default function Discounts() {
               </div>
             </div>
 
-            {/* Modal body (scrollable) */}
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 24px 24px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
-                {/* Name / Description section */}
                 <div style={{
                   background: '#fff', borderRadius: 18, padding: 20,
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
@@ -468,7 +445,6 @@ export default function Discounts() {
                   </div>
                 </div>
 
-                {/* Discount type section */}
                 <div style={{
                   background: '#fff', borderRadius: 18, padding: 20,
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
@@ -550,7 +526,6 @@ export default function Discounts() {
                   )}
                 </div>
 
-                {/* Schedule section */}
                 <div style={{
                   background: '#fff', borderRadius: 18, padding: 20,
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
@@ -675,7 +650,6 @@ export default function Discounts() {
                   )}
                 </div>
 
-                {/* Applies to section */}
                 <div style={{
                   background: '#fff', borderRadius: 18, padding: 20,
                   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
@@ -703,7 +677,6 @@ export default function Discounts() {
                     </div>
                   </div>
 
-                  {/* Whole menu toggle */}
                   <div style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(35,37,58,.07)',
@@ -726,7 +699,6 @@ export default function Discounts() {
                     </div>
                   </div>
 
-                  {/* Item picker */}
                   {!f.wholeMenu && (
                     <div style={{ marginTop: 14 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
@@ -857,7 +829,6 @@ export default function Discounts() {
               </div>
             </div>
 
-            {/* Modal footer */}
             <div style={{
               flex: 'none', display: 'flex', alignItems: 'center', gap: 12,
               padding: '16px 24px', borderTop: '1px solid rgba(35,37,58,.08)',
@@ -899,7 +870,6 @@ export default function Discounts() {
         </div>
       )}
 
-      {/* Confirmation dialog */}
       {confirmDialog && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 80,

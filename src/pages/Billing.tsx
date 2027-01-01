@@ -15,9 +15,7 @@ export default function Billing() {
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Billing</div>
 
-      {/* Two-column grid: Plan + Payment method */}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20, marginTop: 24, alignItems: 'stretch' }}>
-        {/* Current plan */}
         <div style={cardStyle}>
           <div style={{ fontSize: 17, fontWeight: 900 }}>Current plan</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
@@ -40,10 +38,8 @@ export default function Billing() {
           </div>
         </div>
 
-        {/* Payment method */}
         <div style={cardStyle}>
           <div style={{ fontSize: 17, fontWeight: 900 }}>Payment method</div>
-          {/* Empty state */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' as const, padding: '26px 10px 22px' }}>
             <div style={{
               width: 48, height: 48, borderRadius: 15, background: 'rgba(35,37,58,.06)',
@@ -70,7 +66,6 @@ export default function Billing() {
         </div>
       </div>
 
-      {/* Invoices */}
       <div style={{ background: '#fff', borderRadius: 20, padding: 24, marginTop: 20, boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)' }}>
         <div style={{ fontSize: 17, fontWeight: 900 }}>Invoices</div>
         <div style={{ display: 'flex', flexDirection: 'column', marginTop: 10 }}>

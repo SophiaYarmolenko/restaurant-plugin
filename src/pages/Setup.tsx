@@ -54,7 +54,6 @@ export default function Setup() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState({ ownerName: '', restaurantName: '', phone: '' });
-  // Handle OAuth callback on mount
   useEffect(() => {
     if (isCallbackUrl()) {
       const code = getCallbackCode();
@@ -63,9 +62,9 @@ export default function Setup() {
         exchangeCodeForTokens(code)
           .then(async ({ email: userEmail }) => {
             setEmail(userEmail);
-            // Clean up URL
+
             window.history.replaceState({}, '', '/');
-            // Check operator status
+
             try {
               const status = await operatorApi.getStatus(userEmail);
               if (status.registered && status.active && status.restaurantId) {
@@ -142,7 +141,6 @@ export default function Setup() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#FAF1E8' }}>
-      {/* Left panel -- branding */}
       <div style={{
         flex: '0 0 38%', minWidth: 0,
         background: 'linear-gradient(150deg,#F4574D,#F7906B)',
@@ -162,7 +160,6 @@ export default function Setup() {
         <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,.72)' }}>Already partnered with 240 places across Poland</div>
       </div>
 
-      {/* Right panel -- form */}
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 40px' }}>
         <div style={{ width: '100%', maxWidth: 392 }}>
 
@@ -174,7 +171,6 @@ export default function Setup() {
             }}>{error}</div>
           )}
 
-          {/* Step 1: Sign in with Google */}
           {step === 'sign-in' && (
             <>
               <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Welcome</div>
@@ -192,7 +188,6 @@ export default function Setup() {
             </>
           )}
 
-          {/* Step 1b: Mock email input (simulates Google sign-in) */}
           {step === 'email-input' && (
             <>
               <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Sign in</div>
@@ -229,7 +224,6 @@ export default function Setup() {
             </>
           )}
 
-          {/* Loading */}
           {step === 'loading' && (
             <div style={{ textAlign: 'center', paddingTop: 40 }}>
               <div style={{
@@ -245,7 +239,6 @@ export default function Setup() {
             </div>
           )}
 
-          {/* Step 2: Registration form */}
           {step === 'register' && (
             <>
               <div style={{
@@ -297,7 +290,6 @@ export default function Setup() {
             </>
           )}
 
-          {/* Thank you -- just registered */}
           {step === 'thank-you-new' && (
             <div style={{ textAlign: 'center', paddingTop: 20 }}>
               <CheckCircle />
@@ -315,7 +307,6 @@ export default function Setup() {
             </div>
           )}
 
-          {/* Thank you -- registered but not active */}
           {step === 'thank-you-pending' && (
             <div style={{ textAlign: 'center', paddingTop: 20 }}>
               <CheckCircle />

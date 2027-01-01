@@ -13,7 +13,6 @@ import Billing from './pages/Billing';
 function AppRoutes() {
   const { restaurantId, restaurant } = useRestaurant();
 
-  // Show Setup for unauthenticated users AND for OAuth callback
   if (!restaurantId || !restaurant) return <Setup />;
 
   return (

@@ -95,7 +95,6 @@ export default function Menu() {
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
       <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Menu</div>
 
-      {/* Categories editor */}
       <div style={{ ...cardStyle, marginTop: 26 }}>
         <div style={labelStyle}>Categories</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -119,7 +118,6 @@ export default function Menu() {
         </div>
       </div>
 
-      {/* Category sections with dishes */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
         {categories.map(cat => {
           const catDishes = dishes.filter(d => d.categoryId === cat.id);
@@ -174,7 +172,6 @@ export default function Menu() {
                         {d.weight && <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'rgba(35,37,58,.45)', background: 'rgba(35,37,58,.06)', padding: '3px 8px', borderRadius: 99 }}>{d.weight}{d.weightUnit}</span>}
                         {d.tags?.map(t => <span key={t} style={{ fontSize: '11.5px', fontWeight: 900, color: '#F4574D', background: 'rgba(244,87,77,.1)', padding: '3px 8px', borderRadius: 99 }}>{t}</span>)}
                       </div>
-                      {/* Card footer */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 'auto', paddingTop: 11, borderTop: '1px solid rgba(35,37,58,.07)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                           {allergenCount > 0 && (<>
@@ -194,7 +191,6 @@ export default function Menu() {
         })}
       </div>
 
-      {/* Dish editor modal */}
       {f && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
           <div onClick={() => setDishForm(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(21,22,34,.5)' }} />
@@ -203,7 +199,6 @@ export default function Menu() {
             display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 24,
             boxShadow: '0 28px 70px rgba(21,22,34,.34)', overflow: 'hidden', animation: 'enjPop .22s cubic-bezier(.2,1.2,.4,1) both',
           }}>
-            {/* Header */}
             <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '20px 24px', borderBottom: '1px solid rgba(35,37,58,.08)' }}>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 900 }}>{dishId ? 'Edit dish' : 'New dish'}</div>
@@ -213,7 +208,6 @@ export default function Menu() {
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
               </div>
             </div>
-            {/* Body */}
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 24px 24px' }}>
               <div style={{ display: 'flex', gap: 16 }}>
                 <div style={{ flex: 'none', width: 132, height: 132, borderRadius: 14, border: '1.5px dashed rgba(35,37,58,.22)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 7, background: '#F3E9DC' }}>
@@ -326,7 +320,6 @@ export default function Menu() {
                 <input value={f.allergens} onChange={e => setF('allergens', e.target.value)} placeholder="gluten, dairy, nuts, eggs, soy..." style={inputStyle} />
               </div>
             </div>
-            {/* Footer */}
             <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 24px', borderTop: '1px solid rgba(35,37,58,.08)', background: 'rgba(250,241,232,.6)' }}>
               {dishId && <button onClick={() => { deleteDish(dishId); setDishForm(null); }} style={{
                 display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 18px',

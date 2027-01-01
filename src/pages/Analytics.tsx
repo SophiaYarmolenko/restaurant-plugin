@@ -3,26 +3,17 @@ import { useRestaurant } from '../context/RestaurantContext';
 import { api } from '../api';
 import { AnalyticsDashboard, DailyStat } from '../types';
 
-/* ------------------------------------------------------------------ */
-/*  Colour palette                                                     */
-/* ------------------------------------------------------------------ */
 const CORAL  = '#F4574D';
 const BLUE   = '#4285F4';
 const GREEN  = '#34A853';
 const YELLOW = '#FBBC05';
 const TEXT    = '#23253A';
 
-/* ------------------------------------------------------------------ */
-/*  Shared style constants                                             */
-/* ------------------------------------------------------------------ */
 const cardStyle: React.CSSProperties = {
   background: '#fff', borderRadius: 20, padding: 24,
   boxShadow: '0 2px 12px rgba(35,37,58,.06)', border: '1px solid rgba(35,37,58,.05)',
 };
 
-/* ------------------------------------------------------------------ */
-/*  Chart helper – build an SVG path from data points                  */
-/* ------------------------------------------------------------------ */
 function buildPath(points: number[], maxVal: number): string {
   return points.map((p, i) => {
     const x = (i / (points.length - 1)) * 760;
@@ -31,27 +22,19 @@ function buildPath(points: number[], maxVal: number): string {
   }).join(' ');
 }
 
-/* ------------------------------------------------------------------ */
-/*  X-axis label generators                                            */
-/* ------------------------------------------------------------------ */
 function labelsFromStats(stats: DailyStat[]): string[] {
   if (stats.length === 0) return [];
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return stats.map((s, i) => {
     const d = new Date(s.date + 'T00:00:00');
     const day = d.getDate();
-    // For short series show every label; for longer ones thin them out
     if (stats.length <= 7) return `${months[d.getMonth()]} ${day}`;
     if (stats.length <= 14) return i % 2 === 0 ? String(day) : '';
-    // 30-day scale: show 1st, every 5th, and last
     if (i === 0 || i === stats.length - 1 || (day % 5 === 0)) return String(day);
     return '';
   });
 }
 
-/* ------------------------------------------------------------------ */
-/*  Filter dailyStats by selected date range                           */
-/* ------------------------------------------------------------------ */
 function filterStats(
   stats: DailyStat[],
   range: string,
@@ -77,7 +60,6 @@ function filterStats(
     const fromStr = from.toISOString().slice(0, 10);
     return stats.filter(s => s.date >= fromStr);
   }
-  // 'custom' – filter by custom date range if both dates are set
   if (range === 'custom' && customFrom && customTo) {
     const fromStr = customFrom.toISOString().slice(0, 10);
     const toStr   = customTo.toISOString().slice(0, 10);
@@ -86,9 +68,6 @@ function filterStats(
   return stats;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Calendar helper utilities                                          */
-/* ------------------------------------------------------------------ */
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -100,9 +79,8 @@ function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }
 
-/** Monday-based day-of-week: 0 = Mon, 6 = Sun */
 function startDayOfMonth(year: number, month: number): number {
-  const d = new Date(year, month, 1).getDay(); // 0=Sun
+  const d = new Date(year, month, 1).getDay();
   return d === 0 ? 6 : d - 1;
 }
 
@@ -124,9 +102,6 @@ function formatDateShort(d: Date | null): string {
   return `${SHORT_MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Mock data – Discounts                                              */
-/* ------------------------------------------------------------------ */
 const discountSeries = [
   { name: 'Happy Hour \u2013 20%',    color: CORAL,  total: 487, pts: [12, 18, 22, 16, 20, 24, 28, 32, 26, 30, 34, 36, 28, 32, 34, 30, 28, 36, 38, 32, 34, 30, 28, 24, 20, 18, 22, 26, 30, 34] },
   { name: 'Lunch Special \u2013 15%', color: BLUE,   total: 312, pts: [8, 12, 10, 14, 16, 12, 18, 14, 20, 16, 22, 18, 20, 16, 14, 18, 20, 22, 16, 14, 18, 12, 10, 14, 16, 18, 14, 12, 10, 14] },
@@ -134,9 +109,6 @@ const discountSeries = [
   { name: 'First Visit \u2013 10%',   color: YELLOW, total: 143, pts: [4, 6, 5, 8, 6, 4, 7, 5, 6, 8, 4, 6, 5, 7, 4, 6, 5, 8, 6, 4, 5, 6, 4, 7, 5, 4, 6, 5, 4, 6] },
 ];
 
-/* ------------------------------------------------------------------ */
-/*  Mock data – Menu (Most viewed / liked)                             */
-/* ------------------------------------------------------------------ */
 const viewedDishes = [
   { rank: 1,  name: 'Margherita Pizza',    views: 1240, img: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=64&h=64&fit=crop' },
   { rank: 2,  name: 'Ribeye Steak',        views: 980,  img: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?w=64&h=64&fit=crop' },
@@ -162,9 +134,6 @@ const likedDishes = [
   { rank: 10, name: 'Orange Juice',        likes: 118, img: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=64&h=64&fit=crop' },
 ];
 
-/* ------------------------------------------------------------------ */
-/*  Reusable SVG chart component                                       */
-/* ------------------------------------------------------------------ */
 function LineChart({ series, labels }: {
   series: { path: string; color: string; width: number; opacity: number }[];
   labels: string[];
@@ -172,13 +141,11 @@ function LineChart({ series, labels }: {
   return (
     <div style={{ position: 'relative', marginTop: 18 }}>
       <svg viewBox="0 0 760 200" preserveAspectRatio="none" style={{ width: '100%', height: 250, display: 'block', overflow: 'visible' }}>
-        {/* Grid lines */}
         {[0.5, 50, 100, 150, 199.5].map((y) => (
           <line key={y} x1="0" y1={y} x2="760" y2={y}
             stroke={y === 199.5 ? 'rgba(35,37,58,.12)' : 'rgba(35,37,58,.07)'}
             strokeWidth="1" vectorEffect="non-scaling-stroke" />
         ))}
-        {/* Data lines */}
         {series.map((s, i) => (
           <path key={i} d={s.path} fill="none" stroke={s.color}
             strokeWidth={s.width} opacity={s.opacity}
@@ -195,9 +162,6 @@ function LineChart({ series, labels }: {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Legend chip                                                         */
-/* ------------------------------------------------------------------ */
 function LegendChip({ name, color, active, onClick }: {
   name: string; color: string; active: boolean; onClick: () => void;
 }) {
@@ -221,22 +185,15 @@ function LegendChip({ name, color, active, onClick }: {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Number formatter                                                   */
-/* ------------------------------------------------------------------ */
 function fmt(n: number): string {
   return n.toLocaleString('en-US').replace(/,/g, '\u00A0');
 }
 
-/* ------------------------------------------------------------------ */
-/*  Main Analytics component                                           */
-/* ------------------------------------------------------------------ */
 export default function Analytics() {
   const { restaurantId } = useRestaurant();
   const [activeTab, setActiveTab]   = useState<'overview' | 'discounts' | 'menu' | 'loyalty'>('overview');
   const [dateRange, setDateRange]   = useState<'today' | '7d' | '30d' | 'custom'>('30d');
 
-  /* ---- Custom date range calendar state ---- */
   const [customOpen, setCustomOpen]       = useState(false);
   const [customFrom, setCustomFrom]       = useState<Date | null>(null);
   const [customTo, setCustomTo]           = useState<Date | null>(null);
@@ -249,7 +206,6 @@ export default function Analytics() {
   const [yearDropdownOpen, setYearDropdownOpen]   = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  /* ---- close popover on outside click ---- */
   useEffect(() => {
     if (!customOpen) return;
     const handler = (e: MouseEvent) => {
@@ -287,13 +243,11 @@ export default function Analytics() {
     picked.setHours(0, 0, 0, 0);
     if (pickingFrom) {
       setCustomFrom(picked);
-      // If picked from-date is after current to-date, reset to
       if (customTo && picked.getTime() > customTo.getTime()) {
         setCustomTo(null);
       }
       setPickingFrom(false);
     } else {
-      // If picked to-date is before from-date, swap
       if (customFrom && picked.getTime() < customFrom.getTime()) {
         setCustomTo(customFrom);
         setCustomFrom(picked);
@@ -304,7 +258,6 @@ export default function Analytics() {
     }
   }, [calYear, calMonth, pickingFrom, customFrom, customTo]);
 
-  /* ---- real analytics data ---- */
   const [dashboard, setDashboard] = useState<AnalyticsDashboard | null>(null);
   const [loading, setLoading]     = useState(true);
 
@@ -319,16 +272,13 @@ export default function Analytics() {
     return () => { cancelled = true; };
   }, [restaurantId]);
 
-  /* Overview legend toggles */
   const [ovProfile, setOvProfile] = useState(true);
   const [ovMenu, setOvMenu]       = useState(true);
   const [ovQr, setOvQr]           = useState(true);
 
-  /* Discount legend toggles */
   const [discToggles, setDiscToggles] = useState<boolean[]>(discountSeries.map(() => true));
   const toggleDisc = (i: number) => setDiscToggles(prev => prev.map((v, j) => j === i ? !v : v));
 
-  /* ---- date range pills ---- */
   const ranges: { key: typeof dateRange; label: string; showCaret?: boolean }[] = [
     { key: 'today',  label: 'Today' },
     { key: '7d',     label: 'Last 7 days' },
@@ -336,7 +286,6 @@ export default function Analytics() {
     { key: 'custom', label: 'Custom', showCaret: true },
   ];
 
-  /* ---- tabs ---- */
   const tabs: { key: typeof activeTab; label: string }[] = [
     { key: 'overview',   label: 'Overview' },
     { key: 'discounts',  label: 'Discounts' },
@@ -344,7 +293,6 @@ export default function Analytics() {
     { key: 'loyalty',    label: 'Loyalty' },
   ];
 
-  /* ---- overview data (from real API, filtered by date range) ---- */
   const filteredStats = filterStats(dashboard?.dailyStats ?? [], dateRange, appliedFrom, appliedTo);
   const profilePts = filteredStats.map(s => s.profileViews);
   const menuPts    = filteredStats.map(s => s.menuOpens);
@@ -365,7 +313,6 @@ export default function Analytics() {
 
   const xLabels = labelsFromStats(filteredStats);
 
-  /* ---- discount data ---- */
   const discMax = Math.max(...([] as number[]).concat(...discountSeries.map(s => s.pts)), 1);
   const discSeries = discountSeries.map((s, i) => ({
     path: buildPath(s.pts, discMax),
@@ -374,14 +321,10 @@ export default function Analytics() {
     opacity: discToggles[i] ? 1 : 0.15,
   }));
 
-  /* ---- discount chart x-labels (always 30 day scale) ---- */
   const discLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
 
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
-      {/* ============================================================ */}
-      {/*  Header row: title + date range pills                        */}
-      {/* ============================================================ */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Analytics</div>
         <div style={{ position: 'relative', display: 'flex', gap: 8 }}>
@@ -411,9 +354,6 @@ export default function Analytics() {
             );
           })}
 
-          {/* ============================================================ */}
-          {/*  Custom date range calendar popover                           */}
-          {/* ============================================================ */}
           {customOpen && (
             <div ref={popoverRef} style={{
               position: 'absolute', top: 48, right: 0, zIndex: 40,
@@ -422,10 +362,8 @@ export default function Analytics() {
               boxShadow: '0 20px 48px rgba(21,22,34,.2)',
               padding: 18, animation: 'enjIn .14s ease both',
             }}>
-              {/* Title */}
               <div style={{ fontSize: 15.5, fontWeight: 900 }}>Custom range</div>
 
-              {/* From / To date fields */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 14 }}>
                 <div onClick={() => setPickingFrom(true)} style={{
                   flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 12,
@@ -450,15 +388,12 @@ export default function Analytics() {
                 </div>
               </div>
 
-              {/* Hint text */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, fontWeight: 800, color: CORAL, marginTop: 10 }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: CORAL }} />
                 {pickingFrom ? 'Pick a start date' : 'Pick an end date'}
               </div>
 
-              {/* Month / Year navigation */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16 }}>
-                {/* Prev arrow */}
                 <div onClick={() => {
                   if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); }
                   else setCalMonth(m => m - 1);
@@ -471,7 +406,6 @@ export default function Analytics() {
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 6 9 12 15 18" /></svg>
                 </div>
 
-                {/* Month dropdown */}
                 <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
                   <div onClick={() => { setMonthDropdownOpen(o => !o); setYearDropdownOpen(false); }} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -509,7 +443,6 @@ export default function Analytics() {
                   )}
                 </div>
 
-                {/* Year dropdown */}
                 <div style={{ position: 'relative', flex: 'none', width: 86 }}>
                   <div onClick={() => { setYearDropdownOpen(o => !o); setMonthDropdownOpen(false); }} style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -547,7 +480,6 @@ export default function Analytics() {
                   )}
                 </div>
 
-                {/* Next arrow */}
                 <div onClick={() => {
                   if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); }
                   else setCalMonth(m => m + 1);
@@ -561,19 +493,15 @@ export default function Analytics() {
                 </div>
               </div>
 
-              {/* Calendar grid */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2, marginTop: 10 }}>
-                {/* Weekday headers */}
                 {WEEKDAYS.map(w => (
                   <div key={w} style={{ height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 900, color: 'rgba(35,37,58,.35)' }}>{w}</div>
                 ))}
-                {/* Day cells */}
                 {(() => {
                   const totalDays = daysInMonth(calYear, calMonth);
                   const offset = startDayOfMonth(calYear, calMonth);
                   const cells: React.ReactNode[] = [];
 
-                  // Empty cells for offset
                   for (let i = 0; i < offset; i++) {
                     cells.push(<div key={`empty-${i}`} style={{ height: 36 }} />);
                   }
@@ -586,7 +514,6 @@ export default function Analytics() {
                     const isInRange = isBetween(date, customFrom, customTo);
                     const isSelected = isStart || isEnd;
 
-                    // Band background for range highlighting
                     let bandBg = 'transparent';
                     let bandRadius = '0';
                     if (isStart && customTo && !isSameDay(customFrom, customTo)) {
@@ -603,7 +530,6 @@ export default function Analytics() {
                       bandRadius = '0';
                     }
 
-                    // Inner circle styles
                     const circleBg = isSelected ? CORAL : 'transparent';
                     const circleFg = isSelected ? '#fff' : TEXT;
                     const weight = isSelected ? 900 : 700;
@@ -631,7 +557,6 @@ export default function Analytics() {
                 })()}
               </div>
 
-              {/* Footer: date range summary */}
               <div style={{ fontSize: 12.5, fontWeight: 800, color: 'rgba(35,37,58,.45)', marginTop: 14 }}>
                 {customFrom && customTo
                   ? `${formatDateShort(customFrom)}  \u2013  ${formatDateShort(customTo)}`
@@ -640,7 +565,6 @@ export default function Analytics() {
                     : 'Select a date range'}
               </div>
 
-              {/* Footer: Cancel / Apply buttons */}
               <div style={{ display: 'flex', gap: 9, marginTop: 14 }}>
                 <div onClick={() => setCustomOpen(false)} style={{
                   flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -668,9 +592,6 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* ============================================================ */}
-      {/*  Tab bar                                                      */}
-      {/* ============================================================ */}
       <div style={{ display: 'flex', gap: 26, marginTop: 24, borderBottom: '1px solid rgba(35,37,58,.1)' }}>
         {tabs.map(t => {
           const active = activeTab === t.key;
@@ -690,9 +611,6 @@ export default function Analytics() {
         })}
       </div>
 
-      {/* ============================================================ */}
-      {/*  OVERVIEW TAB                                                 */}
-      {/* ============================================================ */}
       {activeTab === 'overview' && (
         <div style={{ marginTop: 24 }}>
           {loading ? (
@@ -705,7 +623,6 @@ export default function Analytics() {
             </div>
           ) : (
             <>
-              {/* Metric cards */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(196px,1fr))', gap: 16 }}>
                 {[
                   { label: 'Restaurant profile views', value: ovTotalProfileViews },
@@ -719,7 +636,6 @@ export default function Analytics() {
                 ))}
               </div>
 
-              {/* Profile views & menu opens chart */}
               <div style={{ ...cardStyle, marginTop: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                   <div style={{ fontSize: 17, fontWeight: 900 }}>Profile views &amp; menu opens over time</div>
@@ -742,12 +658,8 @@ export default function Analytics() {
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/*  DISCOUNTS TAB                                                */}
-      {/* ============================================================ */}
       {activeTab === 'discounts' && (
         <div style={{ marginTop: 24 }}>
-          {/* QR scans per discount chart */}
           <div style={cardStyle}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
               <div style={{ fontSize: 17, fontWeight: 900 }}>QR scans per discount</div>
@@ -760,9 +672,7 @@ export default function Analytics() {
             <LineChart series={discSeries} labels={discLabels} />
           </div>
 
-          {/* Discount totals table */}
           <div style={{ ...cardStyle, padding: '8px 24px', marginTop: 20 }}>
-            {/* Table header */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: 14,
               padding: '16px 0 12px',
@@ -772,7 +682,6 @@ export default function Analytics() {
               <div style={{ flex: 1 }}>Discount</div>
               <div style={{ width: 96, textAlign: 'right' as const }}>Total</div>
             </div>
-            {/* Table rows */}
             {discountSeries.map((s, i) => (
               <DiscountRow key={s.name} name={s.name} color={s.color} total={s.total}
                 active={discToggles[i]} onClick={() => toggleDisc(i)} />
@@ -781,13 +690,9 @@ export default function Analytics() {
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/*  MENU TAB                                                     */}
-      {/* ============================================================ */}
       {activeTab === 'menu' && (
         <div style={{ marginTop: 24 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 20, alignItems: 'start' }}>
-            {/* Most viewed dishes */}
             <div style={cardStyle}>
               <div style={{ fontSize: 17, fontWeight: 900 }}>Most viewed dishes</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, paddingBottom: 2 }}>
@@ -820,7 +725,6 @@ export default function Analytics() {
               </div>
             </div>
 
-            {/* Most liked dishes */}
             <div style={cardStyle}>
               <div style={{ fontSize: 17, fontWeight: 900 }}>Most liked dishes</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, paddingBottom: 2 }}>
@@ -856,9 +760,6 @@ export default function Analytics() {
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/*  LOYALTY TAB (placeholder)                                    */}
-      {/* ============================================================ */}
       {activeTab === 'loyalty' && (
         <div style={{ marginTop: 24 }}>
           <div style={{
@@ -880,9 +781,6 @@ export default function Analytics() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Discount table row                                                 */
-/* ------------------------------------------------------------------ */
 function DiscountRow({ name, color, total, active, onClick }: {
   name: string; color: string; total: number; active: boolean; onClick: () => void;
 }) {

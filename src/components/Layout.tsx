@@ -35,7 +35,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         boxSizing: 'border-box',
         transition: 'width .2s ease',
       }}>
-        {/* Brand section */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -84,7 +83,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* Navigation items */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {nav.map(item => {
             const active = location.pathname === item.path;
@@ -122,10 +120,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           })}
         </div>
 
-        {/* Spacer */}
         <div style={{ flex: 1 }} />
 
-        {/* Bottom section: restaurant avatar + name + logout */}
         <div style={{ borderTop: '1px solid rgba(255,255,255,.09)', paddingTop: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px' }}>
             <div style={{

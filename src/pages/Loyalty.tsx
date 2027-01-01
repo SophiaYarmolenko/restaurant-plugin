@@ -47,7 +47,6 @@ export default function Loyalty() {
 
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
-      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
         <div>
           <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Loyalty</div>
@@ -72,7 +71,6 @@ export default function Loyalty() {
         </div>
       </div>
 
-      {/* Loyalty ON state */}
       {loyaltyOn && (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 24, marginTop: 26, alignItems: 'start' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -81,7 +79,6 @@ export default function Loyalty() {
               <div style={{ display: 'flex', flexDirection: 'column', marginTop: 18 }}>
                 {sorted.map((m, i) => (
                   <div key={m.id} style={{ display: 'flex', gap: 16 }}>
-                    {/* Left column: visit badge + connecting line */}
                     <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', width: 56 }}>
                       <div style={{
                         width: 56, height: 56, borderRadius: 18, background: '#F4574D', color: '#fff',
@@ -95,7 +92,6 @@ export default function Loyalty() {
                         <div style={{ flex: 1, width: 3, background: 'rgba(244,87,77,.15)', margin: '6px 0' }} />
                       )}
                     </div>
-                    {/* Right column: reward card */}
                     <div style={{ flex: 1, minWidth: 0, paddingBottom: 16 }}>
                       <div style={{ background: '#FAF1E8', borderRadius: 16, padding: 16 }}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 78px 34px', gap: 12, alignItems: 'end' }}>
@@ -132,7 +128,6 @@ export default function Loyalty() {
                   </div>
                 ))}
               </div>
-              {/* Add milestone button */}
               <div onClick={addMilestone} style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9,
                 height: 52, borderRadius: 16, border: '1.5px dashed rgba(35,37,58,.2)',
@@ -146,7 +141,6 @@ export default function Loyalty() {
         </div>
       )}
 
-      {/* Loyalty OFF state */}
       {!loyaltyOn && (
         <div style={{ background: '#fff', borderRadius: 20, border: '1.5px dashed rgba(35,37,58,.16)', padding: '60px 30px', marginTop: 26, textAlign: 'center' as const }}>
           <div style={{

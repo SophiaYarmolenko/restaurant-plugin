@@ -60,7 +60,6 @@ export default function Dashboard() {
 
   return (
     <div style={{ padding: '32px 36px 48px', animation: 'enjIn .25s ease both' }}>
-      {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>Dashboard</div>
@@ -77,7 +76,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Metrics */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(196px, 1fr))', gap: 16, marginTop: 24 }}>
         {metricsData.map((m, i) => (
           <div key={i} style={card}>
@@ -88,7 +86,6 @@ export default function Dashboard() {
             <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'rgba(35,37,58,.42)', marginTop: 6 }}>{m.sub}</div>
           </div>
         ))}
-        {/* Active discounts metric */}
         <div style={card}>
           <div style={{ fontSize: '12.5px', fontWeight: 800, letterSpacing: '.3px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)' }}>Active discounts</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 9 }}>
@@ -98,7 +95,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Discounts */}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 20, marginTop: 24, alignItems: 'start' }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ height: 1, background: 'rgba(35,37,58,.12)', marginBottom: 24 }} />
@@ -147,7 +143,6 @@ export default function Dashboard() {
             })}
           </div>
 
-          {/* Top dishes by price */}
           {topDishes.length > 0 && (
             <>
               <div style={{ height: 1, background: 'rgba(35,37,58,.12)', marginTop: 24 }} />

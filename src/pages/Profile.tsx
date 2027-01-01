@@ -231,7 +231,7 @@ export default function Profile() {
 
   useEffect(() => {
     if (restaurant) {
-      // Parse existing address into separate fields if possible
+
       const addrParts = (restaurant.address || '').split(',').map(s => s.trim());
       setForm({
         name: restaurant.name, type: restaurant.type,
@@ -246,11 +246,11 @@ export default function Profile() {
         country: 'Poland',
         mapsLink: '',
       });
-      // Pre-populate the phone contact row
+
       if (restaurant.phone) {
         setContacts([{ id: 1, kind: 'Phone', value: restaurant.phone }]);
       }
-      // Parse comma-separated type field into type rows
+
       if (restaurant.type) {
         const types = restaurant.type.split(',').map(s => s.trim()).filter(Boolean);
         if (types.length > 0) {
@@ -258,9 +258,9 @@ export default function Profile() {
           setNextTypeId(types.length + 1);
         }
       }
-      // Load website from restaurant
+
       setWebsite(restaurant.website || '');
-      // Load social links from restaurant (parse JSON string)
+
       if (restaurant.socialLinks) {
         try {
           const parsed = JSON.parse(restaurant.socialLinks) as Record<string, string>;
@@ -272,7 +272,6 @@ export default function Profile() {
           setSocials(rows);
           setNextSocialId(rows.length + 1);
         } catch {
-          // ignore malformed JSON
         }
       }
     }
@@ -280,7 +279,7 @@ export default function Profile() {
       api.restaurants.getHours(restaurantId).then(h => {
         if (h.length > 0) setHours(h.map(entry => ({ ...entry, closed: false })));
       });
-      // Load holidays from API
+
       api.holidays.list(restaurantId).then(serverHolidays => {
         if (serverHolidays.length > 0) {
           const rows: HolidayRow[] = serverHolidays.map((h, i) => ({
@@ -303,13 +302,13 @@ export default function Profile() {
 
   const saveProfile = async () => {
     if (!restaurantId) return;
-    // Compose address from fields
+
     const composedAddress = [form.street, form.building, form.city, form.postCode].filter(Boolean).join(', ');
-    // Find the first phone contact for the phone field
+
     const phoneContact = contacts.find(c => c.kind === 'Phone');
-    // Compose type from typeRows
+
     const composedType = typeRows.map(t => t.value).filter(Boolean).join(', ');
-    // Serialize social rows to JSON string
+
     const socialLinksObj: Record<string, string> = {};
     socials.forEach(s => {
       if (s.platform && s.url) {
@@ -336,7 +335,7 @@ export default function Profile() {
     if (!restaurantId) return;
     try {
       await saveProfile();
-      // Also save hours (only the non-closed ones, closed ones get empty times)
+
       const hoursPayload = hours.map(h => ({
         dayOfWeek: h.dayOfWeek,
         openTime: h.closed ? '00:00' : h.openTime,
@@ -390,7 +389,6 @@ export default function Profile() {
     setHours(h => h.map((x, i) => i === idx ? { ...x, closed: !x.closed } : x));
   };
 
-  // Type rows
   const addTypeRow = () => {
     setTypeRows([...typeRows, { id: nextTypeId, value: '' }]);
     setNextTypeId(nextTypeId + 1);
@@ -399,7 +397,6 @@ export default function Profile() {
   const updateTypeRow = (id: number, value: string) =>
     setTypeRows(typeRows.map(t => t.id === id ? { ...t, value } : t));
 
-  // Holiday rows — wired to backend API
   const addHoliday = async () => {
     if (!restaurantId) return;
     const newRow: HolidayRow = { id: nextHolidayId, label: '', date: '', open: '09:00', close: '22:00', closed: false };
@@ -465,7 +462,6 @@ export default function Profile() {
     }
   };
 
-  // Reposition modal
   const zoomScale = zoom / 100;
   const openReposition = () => { setZoom(100); setRepositionOpen(true); };
   const closeReposition = () => setRepositionOpen(false);
@@ -488,7 +484,6 @@ export default function Profile() {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 24, marginTop: 26, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-          {/* ---- Basics ---- */}
           <Section title="Basics">
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 46px', gap: 10 }}>
               <div>
@@ -561,7 +556,6 @@ export default function Profile() {
             </div>
           </Section>
 
-          {/* ---- Contact information ---- */}
           <Section
             title="Contact information"
             subtitle="Shown in the &quot;Contact&quot; tab on your app page."
@@ -593,7 +587,6 @@ export default function Profile() {
             </button>
           </Section>
 
-          {/* ---- Website ---- */}
           <Section
             title="Website"
             icon={
@@ -608,7 +601,6 @@ export default function Profile() {
               placeholder="biografia.cafe" style={inputStyle} />
           </Section>
 
-          {/* ---- Social media ---- */}
           <Section
             title="Social media"
             subtitle={`Grouped under "Follow ${form.name}" in the app.`}
@@ -640,10 +632,8 @@ export default function Profile() {
             </button>
           </Section>
 
-          {/* ---- Cover photo ---- */}
           <Section title="Cover photo" subtitle="Shown at the top of your card and page.">
             <div style={{ display: 'flex', gap: 16 }}>
-              {/* Current photo */}
               <div style={{
                 flex: 'none', width: 264, height: 158, borderRadius: 16, overflow: 'hidden',
                 background: '#F3E9DC', position: 'relative',
@@ -673,7 +663,6 @@ export default function Profile() {
                 )}
               </div>
 
-              {/* Drop zone */}
               <div
                 onDragOver={e => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
@@ -714,7 +703,6 @@ export default function Profile() {
             </div>
           </Section>
 
-          {/* ---- Working hours ---- */}
           <Section title="Working hours">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               {hours.map((entry, idx) => (
@@ -744,7 +732,6 @@ export default function Profile() {
               ))}
             </div>
 
-            {/* Holidays & special days sub-section */}
             <div style={{ marginTop: 22, paddingTop: 20, borderTop: '1px solid rgba(35,37,58,.08)' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
                 <div>
@@ -834,29 +821,24 @@ export default function Profile() {
           </Section>
         </div>
 
-        {/* ---- Bottom Save button ---- */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 4 }}>
           <button onClick={saveAll} style={bottomSaveButtonStyle}>Save changes</button>
         </div>
       </div>
 
-      {/* ---- Reposition modal ---- */}
       {repositionOpen && (
         <div style={{
           position: 'fixed', inset: 0, zIndex: 70,
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32,
         }}>
-          {/* Backdrop */}
           <div onClick={closeReposition} style={{ position: 'absolute', inset: 0, background: 'rgba(21,22,34,.5)' }} />
 
-          {/* Modal panel */}
           <div style={{
             position: 'relative', width: 'min(720px,94vw)', maxHeight: 'calc(100vh - 64px)',
             display: 'flex', flexDirection: 'column', background: '#FAF1E8', borderRadius: 24,
             boxShadow: '0 28px 70px rgba(21,22,34,.34)', overflow: 'hidden',
             animation: 'enjPop .22s cubic-bezier(.2,1.2,.4,1) both',
           }}>
-            {/* Header */}
             <div style={{
               flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               padding: '20px 24px', borderBottom: '1px solid rgba(35,37,58,.08)',
@@ -876,9 +858,7 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Body */}
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 24px 8px' }}>
-              {/* Photo preview with grid overlay */}
               <div style={{
                 position: 'relative', height: 'min(280px,34vh)', minHeight: 170,
                 borderRadius: 16, overflow: 'hidden', background: '#1B1D30', userSelect: 'none',
@@ -891,13 +871,11 @@ export default function Profile() {
                       display: 'block', pointerEvents: 'none',
                     }} />
                 )}
-                {/* Grid lines */}
                 <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,.5)' }} />
                 <div style={{ position: 'absolute', left: '33.33%', top: 0, bottom: 0, width: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', left: '66.66%', top: 0, bottom: 0, width: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', top: '33.33%', left: 0, right: 0, height: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', top: '66.66%', left: 0, right: 0, height: 1, background: 'rgba(255,255,255,.28)', pointerEvents: 'none' }} />
-                {/* Hint badge */}
                 <div style={{
                   position: 'absolute', left: 14, bottom: 14,
                   display: 'flex', alignItems: 'center', gap: 7,
@@ -912,7 +890,6 @@ export default function Profile() {
                 </div>
               </div>
 
-              {/* Zoom slider */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 18 }}>
                 <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', whiteSpace: 'nowrap' }}>Zoom</div>
                 <input type="range" min="100" max="200" step="1" value={zoom}
@@ -921,7 +898,6 @@ export default function Profile() {
                 <div style={{ fontSize: 14, fontWeight: 900, width: 52, textAlign: 'right' }}>{(zoom / 100).toFixed(2)}x</div>
               </div>
 
-              {/* Crop preview */}
               <div style={{ marginTop: 20 }}>
                 <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.4px', textTransform: 'uppercase' as const, color: 'rgba(35,37,58,.45)', marginBottom: 10 }}>How it crops in the app</div>
                 <div style={{ display: 'flex', gap: 14 }}>
@@ -945,7 +921,6 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Footer */}
             <div style={{
               flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               gap: 12, padding: '16px 24px', borderTop: '1px solid rgba(35,37,58,.08)',
