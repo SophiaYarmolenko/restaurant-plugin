@@ -272,7 +272,7 @@ export default function Setup() {
                   <input
                     value={form.ownerName}
                     onChange={e => setForm({ ...form, ownerName: e.target.value })}
-                    placeholder="Anna Kowalska"
+                    placeholder="Hanna Tomaszewska"
                     style={inputStyle}
                   />
                 </div>
@@ -281,7 +281,7 @@ export default function Setup() {
                   <input
                     value={form.restaurantName}
                     onChange={e => setForm({ ...form, restaurantName: e.target.value })}
-                    placeholder="Biografia"
+                    placeholder="Joie"
                     style={inputStyle}
                   />
                 </div>
