@@ -153,7 +153,7 @@ export default function Setup() {
         flex: '0 0 38%', minWidth: 0,
         background: 'linear-gradient(150deg,#F4574D,#F7906B)',
         padding: '48px 40px', display: 'flex', flexDirection: 'column',
-        justifyContent: 'center', gap: 40,
+        gap: 0,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ background: '#fff', borderRadius: 14, padding: '9px 14px', boxShadow: '0 6px 18px rgba(35,37,58,.18)' }}>
@@ -161,9 +161,11 @@ export default function Setup() {
           </div>
           <div style={{ fontSize: 14, fontWeight: 900, letterSpacing: '2px', color: '#fff', background: 'rgba(255,255,255,.22)', padding: '8px 16px', borderRadius: 99 }}>BUSINESS</div>
         </div>
-        <div style={{ maxWidth: 420 }}>
-          <div style={{ fontSize: 36, fontWeight: 900, color: '#fff', lineHeight: 1.06, letterSpacing: '-1px' }}>{t('setup.heroTitle')}</div>
-          <div style={{ fontSize: '16.5px', fontWeight: 700, color: 'rgba(255,255,255,.88)', lineHeight: 1.4, marginTop: 14 }}>{t('setup.heroSubtitle')}</div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <div style={{ maxWidth: 420 }}>
+            <div style={{ fontSize: 36, fontWeight: 900, color: '#fff', lineHeight: 1.06, letterSpacing: '-1px' }}>{t('setup.heroTitle')}</div>
+            <div style={{ fontSize: '16.5px', fontWeight: 700, color: 'rgba(255,255,255,.88)', lineHeight: 1.4, marginTop: 14 }}>{t('setup.heroSubtitle')}</div>
+          </div>
         </div>
       </div>
 
