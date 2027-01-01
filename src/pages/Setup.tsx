@@ -262,16 +262,7 @@ export default function Setup() {
 
           {step === 'register' && (
             <>
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px',
-                borderRadius: 14, background: 'rgba(66,133,244,.07)', border: '1px solid rgba(66,133,244,.18)',
-              }}>
-                <div style={{ flex: 1, fontSize: 14, fontWeight: 800, color: '#23253A' }}>
-                  {t('setup.signedInAs')} <span style={{ color: '#4285F4' }}>{email}</span>
-                </div>
-                <div onClick={startOver} style={{ fontSize: 13, fontWeight: 800, color: '#F4574D', cursor: 'pointer' }}>{t('setup.change')}</div>
-              </div>
-              <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px', marginTop: 20 }}>{t('setup.registerTitle')}</div>
+              <div style={{ fontSize: 30, fontWeight: 900, letterSpacing: '-.8px' }}>{t('setup.registerTitle')}</div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'rgba(35,37,58,.5)', marginTop: 6, lineHeight: 1.45 }}>
                 {t('setup.registerSubtitle')}
               </div>
@@ -304,10 +295,18 @@ export default function Setup() {
                   />
                 </div>
               </div>
-              <button onClick={handleRegister} style={{ ...btnPrimary, marginTop: 20 }}>
-                {t('setup.submit')}
-                <ChevronRight />
-              </button>
+              <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
+                <button onClick={startOver} style={{
+                  flex: 'none', height: 52, padding: '0 24px', borderRadius: 14,
+                  background: '#fff', border: '1.5px solid rgba(35,37,58,.14)',
+                  fontSize: 16, fontWeight: 800, color: 'rgba(35,37,58,.6)',
+                  cursor: 'pointer',
+                }}>{t('setup.goBack')}</button>
+                <button onClick={handleRegister} style={{ ...btnPrimary, flex: 1 }}>
+                  {t('setup.submit')}
+                  <ChevronRight />
+                </button>
+              </div>
             </>
           )}
 

@@ -31,6 +31,7 @@ const translations: Record<string, Record<Lang, string>> = {
   'setup.restaurantName': { en: 'Restaurant name', ua: 'Назва ресторану', pl: 'Nazwa restauracji' },
   'setup.phoneNumber': { en: 'Phone number', ua: 'Номер телефону', pl: 'Numer telefonu' },
   'setup.submit': { en: 'Submit', ua: 'Надіслати', pl: 'Wyślij' },
+  'setup.goBack': { en: 'Go back', ua: 'Назад', pl: 'Wróć' },
   'setup.thankYou': { en: 'Thank you!', ua: 'Дякуємо!', pl: 'Dziękujemy!' },
   'setup.contactSoon': { en: 'We will contact you soon to finish setting up your account.', ua: 'Ми зв\'яжемося з вами найближчим часом, щоб завершити налаштування акаунту.', pl: 'Wkrótce skontaktujemy się z Tobą, aby dokończyć konfigurację konta.' },
   'setup.contactSoonShort': { en: 'We will contact you soon.', ua: 'Ми зв\'яжемося з вами найближчим часом.', pl: 'Wkrótce się z Tobą skontaktujemy.' },
